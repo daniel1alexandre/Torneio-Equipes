@@ -9,7 +9,8 @@ import {
   Layers,
   Search,
   Check,
-  ArrowRight
+  ArrowRight,
+  X
 } from 'lucide-react';
 
 export const CategoriesView = () => {
@@ -37,6 +38,7 @@ export const CategoriesView = () => {
   // Form Atleta Guiado (1º Equipe -> 2º Atleta da Equipe)
   const [selectedTeamId, setSelectedTeamId] = useState(teams[0]?.id || '');
   const [customAthleteName, setCustomAthleteName] = useState('');
+  const [pendingAthletes, setPendingAthletes] = useState([]);
 
   const handleCreateCategory = (e) => {
     e.preventDefault();
@@ -55,6 +57,17 @@ export const CategoriesView = () => {
     setShowAddCatModal(false);
   };
 
+  const handleAddMoreAthlete = () => {
+    const trimmed = customAthleteName.trim();
+    if (!trimmed) return;
+    setPendingAthletes((prev) => [...prev, trimmed]);
+    setCustomAthleteName('');
+  };
+
+  const handleRemovePendingAthlete = (index) => {
+    setPendingAthletes((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleCreateAthleteGuided = (e) => {
     e.preventDefault();
     if (!selectedTeamId || !activeCatId) {
@@ -62,20 +75,27 @@ export const CategoriesView = () => {
       return;
     }
 
-    const finalAthName = customAthleteName.trim();
+    const allAthletesToSave = [...pendingAthletes];
+    if (customAthleteName.trim()) {
+      allAthletesToSave.push(customAthleteName.trim());
+    }
 
-    if (!finalAthName) {
-      alert('Informe o nome do atleta.');
+    if (allAthletesToSave.length === 0) {
+      alert('Informe o nome de pelo menos um atleta.');
       return;
     }
 
-    addAthlete({
-      name: finalAthName,
-      teamId: selectedTeamId,
-      categoryId: activeCatId
+    // Salva todos os atletas adicionados
+    allAthletesToSave.forEach((athName) => {
+      addAthlete({
+        name: athName,
+        teamId: selectedTeamId,
+        categoryId: activeCatId
+      });
     });
 
     // Reset
+    setPendingAthletes([]);
     setCustomAthleteName('');
     setShowAddAthModal(false);
   };
@@ -117,6 +137,8 @@ export const CategoriesView = () => {
             className="btn btn-primary"
             onClick={() => {
               setSelectedTeamId(teams[0]?.id || '');
+              setPendingAthletes([]);
+              setCustomAthleteName('');
               setShowAddAthModal(true);
             }}
             disabled={teams.length === 0 || categories.length === 0}
@@ -228,6 +250,8 @@ export const CategoriesView = () => {
                 style={{ marginTop: '0.75rem' }}
                 onClick={() => {
                   setSelectedTeamId(teams[0]?.id || '');
+                  setPendingAthletes([]);
+                  setCustomAthleteName('');
                   setShowAddAthModal(true);
                 }}
               >
@@ -400,15 +424,83 @@ export const CategoriesView = () => {
 
                   <div className="form-group">
                     <label>Nome Completo do Atleta</label>
-                    <input
-                      type="text"
-                      required
-                      className="form-control"
-                      placeholder="Ex: Carlos Roberto Fontes"
-                      value={customAthleteName}
-                      onChange={(e) => setCustomAthleteName(e.target.value)}
-                    />
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="Ex: Carlos Roberto Fontes"
+                        value={customAthleteName}
+                        onChange={(e) => setCustomAthleteName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddMoreAthlete();
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={handleAddMoreAthlete}
+                        disabled={!customAthleteName.trim()}
+                        style={{
+                          whiteSpace: 'nowrap',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '0 12px',
+                          fontSize: '0.8rem',
+                          background: customAthleteName.trim() ? 'rgba(139, 92, 246, 0.25)' : undefined,
+                          borderColor: customAthleteName.trim() ? '#8b5cf6' : undefined,
+                          color: customAthleteName.trim() ? '#fff' : undefined
+                        }}
+                        title="Adicionar mais um atleta à lista antes de salvar"
+                      >
+                        <Plus size={15} />
+                        <span>Adicionar outro</span>
+                      </button>
+                    </div>
+                    <small style={{ color: 'var(--text-muted)', fontSize: '0.72rem', marginTop: '4px', display: 'block' }}>
+                      Digite o nome e clique em <strong>Adicionar outro</strong> (ou pressione <strong>Enter</strong>) para inscrever vários atletas de uma vez.
+                    </small>
                   </div>
+
+                  {/* Lista de Atletas a Serem Inscritos nesta Rodada */}
+                  {pendingAthletes.length > 0 && (
+                    <div style={{ background: 'rgba(0,0,0,0.35)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid rgba(139, 92, 246, 0.3)' }}>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#a78bfa', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
+                        Atletas para Inscrição ({pendingAthletes.length}):
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                        {pendingAthletes.map((name, idx) => (
+                          <span
+                            key={idx}
+                            style={{
+                              background: 'rgba(139, 92, 246, 0.2)',
+                              border: '1px solid rgba(139, 92, 246, 0.5)',
+                              color: '#fff',
+                              padding: '3px 10px',
+                              borderRadius: '16px',
+                              fontSize: '0.8rem',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px'
+                            }}
+                          >
+                            <strong>{name}</strong>
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePendingAthlete(idx)}
+                              style={{ background: 'transparent', border: 'none', color: '#f87171', cursor: 'pointer', padding: 0, display: 'flex' }}
+                              title="Remover da lista"
+                            >
+                              <X size={12} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -420,8 +512,14 @@ export const CategoriesView = () => {
                 >
                   Cancelar
                 </button>
-                <button type="submit" className="btn btn-primary">
-                  Concluir Inscrição
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={pendingAthletes.length === 0 && !customAthleteName.trim()}
+                >
+                  {pendingAthletes.length > 0
+                    ? `Salvar Inscrição (${pendingAthletes.length + (customAthleteName.trim() ? 1 : 0)} Atletas)`
+                    : 'Salvar Inscrição'}
                 </button>
               </div>
             </form>
