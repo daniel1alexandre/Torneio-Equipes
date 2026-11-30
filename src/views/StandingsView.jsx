@@ -93,9 +93,13 @@ export const StandingsView = () => {
                 <div className="podium-step podium-2">
                   <div
                     className="podium-avatar"
-                    style={{ background: second.team.color || '#94a3b8' }}
+                    style={{ background: second.team.color || '#94a3b8', overflow: 'hidden' }}
                   >
-                    {second.team.logoText || '2'}
+                    {second.team.logoUrl ? (
+                      <img src={second.team.logoUrl} alt={second.team.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : (
+                      second.team.logoText || '2'
+                    )}
                   </div>
                   <div className="podium-name">{second.team.name}</div>
                   <div className="podium-points">{second.totalPoints} PTS</div>
@@ -108,10 +112,14 @@ export const StandingsView = () => {
                 <div className="podium-step podium-1">
                   <div
                     className="podium-avatar"
-                    style={{ background: first.team.color || '#eab308' }}
+                    style={{ background: first.team.color || '#eab308', overflow: 'hidden' }}
                   >
                     <span className="podium-crown">👑</span>
-                    {first.team.logoText || '1'}
+                    {first.team.logoUrl ? (
+                      <img src={first.team.logoUrl} alt={first.team.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : (
+                      first.team.logoText || '1'
+                    )}
                   </div>
                   <div className="podium-name">{first.team.name}</div>
                   <div className="podium-points" style={{ color: '#facc15', fontSize: '1.05rem' }}>
@@ -126,9 +134,13 @@ export const StandingsView = () => {
                 <div className="podium-step podium-3">
                   <div
                     className="podium-avatar"
-                    style={{ background: third.team.color || '#b45309' }}
+                    style={{ background: third.team.color || '#b45309', overflow: 'hidden' }}
                   >
-                    {third.team.logoText || '3'}
+                    {third.team.logoUrl ? (
+                      <img src={third.team.logoUrl} alt={third.team.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : (
+                      third.team.logoText || '3'
+                    )}
                   </div>
                   <div className="podium-name">{third.team.name}</div>
                   <div className="podium-points">{third.totalPoints} PTS</div>
@@ -179,10 +191,15 @@ export const StandingsView = () => {
                               justifyContent: 'center',
                               fontSize: '1rem',
                               color: '#fff',
+                              overflow: 'hidden',
                               boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
                             }}
                           >
-                            {row.team.logoText || '🛡️'}
+                            {row.team.logoUrl ? (
+                              <img src={row.team.logoUrl} alt={row.team.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            ) : (
+                              row.team.logoText || '🛡️'
+                            )}
                           </div>
                           <div>
                             <div style={{ fontWeight: 800, color: '#fff', fontSize: '1rem' }}>

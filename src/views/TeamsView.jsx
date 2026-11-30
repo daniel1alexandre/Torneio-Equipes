@@ -13,7 +13,9 @@ import {
   X,
   CheckCircle,
   FolderPlus,
-  Edit2
+  Edit2,
+  Upload,
+  Image as ImageIcon
 } from 'lucide-react';
 
 export const TeamsView = () => {
@@ -31,39 +33,56 @@ export const TeamsView = () => {
 
   const [showModal, setShowModal] = useState(false);
   const [name, setName] = useState('');
-  const [shortName, setShortName] = useState('');
   const [color, setColor] = useState('#06b6d4');
   const [captain, setCaptain] = useState('');
   const [contact, setContact] = useState('');
   const [city, setCity] = useState('');
   const [logoText, setLogoText] = useState('⚡');
+  const [logoUrl, setLogoUrl] = useState('');
   const [selectedInitialCatIds, setSelectedInitialCatIds] = useState([]);
 
   // Modal para gerenciar categorias e atletas de uma equipe específica
   const [managedTeam, setManagedTeam] = useState(null);
   const [selectedCatInModal, setSelectedCatInModal] = useState('');
   const [newAthName, setNewAthName] = useState('');
-  const [newAthPhone, setNewAthPhone] = useState('');
 
   // Modal para editar dados cadastrais de uma equipe
   const [editingTeam, setEditingTeam] = useState(null);
   const [editName, setEditName] = useState('');
-  const [editShortName, setEditShortName] = useState('');
   const [editColor, setEditColor] = useState('#06b6d4');
   const [editCaptain, setEditCaptain] = useState('');
   const [editContact, setEditContact] = useState('');
   const [editCity, setEditCity] = useState('');
   const [editLogoText, setEditLogoText] = useState('⚡');
+  const [editLogoUrl, setEditLogoUrl] = useState('');
+
+  const handleLogoFileChange = (e, isEdit = false) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      alert('A imagem deve ter no máximo 2MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      if (isEdit) {
+        setEditLogoUrl(event.target.result);
+      } else {
+        setLogoUrl(event.target.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleOpenEditModal = (team) => {
     setEditingTeam(team);
     setEditName(team.name || '');
-    setEditShortName(team.shortName || '');
     setEditColor(team.color || '#06b6d4');
     setEditCaptain(team.captain || '');
     setEditContact(team.contact || '');
     setEditCity(team.city || '');
     setEditLogoText(team.logoText || '🛡️');
+    setEditLogoUrl(team.logoUrl || '');
   };
 
   const handleSaveEditedTeam = (e) => {
@@ -72,12 +91,13 @@ export const TeamsView = () => {
 
     updateTeam(editingTeam.id, {
       name: editName.trim(),
-      shortName: editShortName.trim().toUpperCase() || editName.substring(0, 3).toUpperCase(),
+      shortName: editName.trim().substring(0, 3).toUpperCase(),
       color: editColor,
       captain: editCaptain.trim(),
       contact: editContact.trim(),
       city: editCity.trim(),
-      logoText: editLogoText || '🛡️'
+      logoText: editLogoText || '🛡️',
+      logoUrl: editLogoUrl || ''
     });
 
     setEditingTeam(null);
@@ -95,20 +115,23 @@ export const TeamsView = () => {
 
     const newTeam = addTeam({
       name: name.trim(),
-      shortName: shortName.trim().toUpperCase() || name.substring(0, 3).toUpperCase(),
+      shortName: name.trim().substring(0, 3).toUpperCase(),
       color,
       captain: captain.trim(),
       contact: contact.trim(),
       city: city.trim(),
-      logoText: logoText || '🛡️'
+      logoText: logoText || '🛡️',
+      logoUrl: logoUrl || ''
     });
 
     // Reset form
     setName('');
-    setShortName('');
+    setColor('#06b6d4');
     setCaptain('');
     setContact('');
     setCity('');
+    setLogoUrl('');
+    setLogoText('⚡');
     setSelectedInitialCatIds([]);
     setShowModal(false);
 
@@ -126,12 +149,10 @@ export const TeamsView = () => {
     addAthlete({
       name: newAthName.trim(),
       teamId: managedTeam.id,
-      categoryId: selectedCatInModal,
-      phone: newAthPhone.trim()
+      categoryId: selectedCatInModal
     });
 
     setNewAthName('');
-    setNewAthPhone('');
   };
 
   return (
@@ -187,9 +208,17 @@ export const TeamsView = () => {
                 <div className="team-card-header">
                   <div
                     className="team-avatar-lg"
-                    style={{ background: team.color || '#3b82f6' }}
+                    style={{ background: team.color || '#3b82f6', overflow: 'hidden' }}
                   >
-                    {team.logoText || '🛡️'}
+                    {team.logoUrl ? (
+                      <img
+                        src={team.logoUrl}
+                        alt={team.name}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      team.logoText || '🛡️'
+                    )}
                   </div>
 
                   <div className="team-details" style={{ flex: 1, minWidth: 0 }}>
@@ -335,46 +364,97 @@ export const TeamsView = () => {
             <form onSubmit={handleCreateTeam}>
               <div className="modal-body">
                 <div className="form-group">
-                  <label>Nome Oficial da Equipe</label>
+                  <label>Nome Completo da Equipe *</label>
                   <input
                     type="text"
                     required
                     className="form-control"
-                    placeholder="Ex: Titãs do Beach Tennis"
+                    placeholder="Ex: Titãs do Beach Tennis Club"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />
                 </div>
 
-                <div className="form-grid-2">
-                  <div className="form-group">
-                    <label>Sigla (3 letras)</label>
-                    <input
-                      type="text"
-                      maxLength={4}
-                      className="form-control"
-                      placeholder="Ex: TBT"
-                      value={shortName}
-                      onChange={(e) => setShortName(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label>Ícone / Emoji do Escudo</label>
-                    <select
-                      className="form-control"
-                      value={logoText}
-                      onChange={(e) => setLogoText(e.target.value)}
+                {/* Upload e Configuração da Logo da Equipe */}
+                <div className="form-group">
+                  <label>Logo / Escudo da Equipe</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: 'rgba(0,0,0,0.25)', padding: '0.85rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                    <div
+                      style={{
+                        width: '56px',
+                        height: '56px',
+                        borderRadius: '12px',
+                        background: color,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        border: '2px solid rgba(255,255,255,0.2)',
+                        boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
+                        fontSize: '1.5rem',
+                        flexShrink: 0
+                      }}
                     >
-                      <option value="⚡">⚡ Raio</option>
-                      <option value="🦈">🦈 Tubarão</option>
-                      <option value="🦁">🦁 Leão</option>
-                      <option value="🔥">🔥 Fogo</option>
-                      <option value="🦅">🦅 Águia</option>
-                      <option value="🛡️">🛡️ Escudo</option>
-                      <option value="👑">👑 Coroa</option>
-                      <option value="⭐">⭐ Estrela</option>
-                    </select>
+                      {logoUrl ? (
+                        <img
+                          src={logoUrl}
+                          alt="Logo Preview"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        logoText || '🛡️'
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <label
+                          className="btn btn-secondary btn-sm"
+                          style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', margin: 0 }}
+                        >
+                          <Upload size={14} />
+                          <span>{logoUrl ? 'Alterar Imagem da Logo' : 'Carregar Imagem da Logo'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            style={{ display: 'none' }}
+                            onChange={(e) => handleLogoFileChange(e, false)}
+                          />
+                        </label>
+
+                        {logoUrl && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            style={{ color: '#f87171', padding: '4px 8px', fontSize: '0.75rem' }}
+                            onClick={() => setLogoUrl('')}
+                          >
+                            Remover Imagem
+                          </button>
+                        )}
+                      </div>
+
+                      {!logoUrl && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Ou use um emoji:</span>
+                          <select
+                            className="form-control"
+                            style={{ width: '130px', padding: '4px 8px', fontSize: '0.8rem' }}
+                            value={logoText}
+                            onChange={(e) => setLogoText(e.target.value)}
+                          >
+                            <option value="⚡">⚡ Raio</option>
+                            <option value="🦈">🦈 Tubarão</option>
+                            <option value="🦁">🦁 Leão</option>
+                            <option value="🔥">🔥 Fogo</option>
+                            <option value="🦅">🦅 Águia</option>
+                            <option value="🛡️">🛡️ Escudo</option>
+                            <option value="👑">👑 Coroa</option>
+                            <option value="⭐">⭐ Estrela</option>
+                          </select>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -445,7 +525,7 @@ export const TeamsView = () => {
                   Cancelar
                 </button>
                 <button type="submit" className="btn btn-primary">
-                  Salvar e Cadastrar Categorias/Atletas
+                  Salvar Equipe
                 </button>
               </div>
             </form>
@@ -453,7 +533,7 @@ export const TeamsView = () => {
         </div>
       )}
 
-      {/* Modal Específico: Categorias & Atletas da Equipe */}
+      {/* Modal Específico: Categorias & Atletas da Equipe (Acionado pelo botão do card) */}
       {managedTeam && (
         <div className="modal-overlay" onClick={() => setManagedTeam(null)}>
           <div className="modal-content" style={{ maxWidth: '620px' }} onClick={(e) => e.stopPropagation()}>
@@ -461,25 +541,35 @@ export const TeamsView = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div
                   style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '8px',
+                    width: 40,
+                    height: 40,
+                    borderRadius: '10px',
                     background: managedTeam.color,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontSize: '1.2rem',
-                    color: '#fff'
+                    color: '#fff',
+                    overflow: 'hidden',
+                    border: '1px solid rgba(255,255,255,0.2)'
                   }}
                 >
-                  {managedTeam.logoText || '🛡️'}
+                  {managedTeam.logoUrl ? (
+                    <img
+                      src={managedTeam.logoUrl}
+                      alt={managedTeam.name}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    managedTeam.logoText || '🛡️'
+                  )}
                 </div>
                 <div>
                   <h3 style={{ fontSize: '1.15rem', color: '#fff' }}>
-                    Categorias & Atletas: {managedTeam.name}
+                    {managedTeam.name}
                   </h3>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                    Inscreva atletas e duplas desta equipe nas categorias do torneio
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    Inscrição de atletas por categoria selecionada
                   </span>
                 </div>
               </div>
@@ -491,49 +581,37 @@ export const TeamsView = () => {
             <div className="modal-body">
               {/* Selecionar Categoria para Cadastrar Atleta */}
               <div className="form-group">
-                <label>1. Selecione a Categoria do Torneio</label>
+                <label>Selecione a Categoria</label>
                 <select
                   className="form-control"
+                  style={{ fontWeight: 700 }}
                   value={selectedCatInModal}
                   onChange={(e) => setSelectedCatInModal(e.target.value)}
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} ({c.level} • {c.matchFormat})
+                      {c.name}
                     </option>
                   ))}
                 </select>
               </div>
 
-              {/* Form de Cadastro do Atleta/Dupla */}
+              {/* Form de Cadastro do Atleta (Apenas Nome Completo) */}
               <form onSubmit={handleAddAthleteToTeamCategory} style={{ background: 'rgba(0,0,0,0.25)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-cyan)', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
-                  2. Cadastrar Atleta em {categories.find((c) => c.id === selectedCatInModal)?.name}
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent-cyan)', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
+                  Cadastrar Atleta em: {categories.find((c) => c.id === selectedCatInModal)?.name || 'Categoria'}
                 </div>
 
-                <div className="form-grid-2" style={{ marginBottom: '0.75rem' }}>
-                  <div className="form-group">
-                    <label>Nome do Atleta</label>
-                    <input
-                      type="text"
-                      required
-                      className="form-control"
-                      placeholder="Ex: Lucas Mendes"
-                      value={newAthName}
-                      onChange={(e) => setNewAthName(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label>Telefone / WhatsApp</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      placeholder="Ex: (11) 99999-8888"
-                      value={newAthPhone}
-                      onChange={(e) => setNewAthPhone(e.target.value)}
-                    />
-                  </div>
+                <div className="form-group" style={{ marginBottom: '0.75rem' }}>
+                  <label>Nome Completo do Atleta *</label>
+                  <input
+                    type="text"
+                    required
+                    className="form-control"
+                    placeholder="Ex: Carlos Eduardo Silveira"
+                    value={newAthName}
+                    onChange={(e) => setNewAthName(e.target.value)}
+                  />
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -545,14 +623,14 @@ export const TeamsView = () => {
               </form>
 
               {/* Atletas Já Inscritos nesta Equipe na Categoria Selecionada */}
-              <div style={{ marginTop: '1rem' }}>
+              <div style={{ marginTop: '1.25rem' }}>
                 <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
-                  Atletas desta equipe inscritos em {categories.find((c) => c.id === selectedCatInModal)?.name}:
+                  Atletas inscritos em {categories.find((c) => c.id === selectedCatInModal)?.name}:
                 </div>
 
                 {athletes.filter((a) => a.teamId === managedTeam.id && a.categoryId === selectedCatInModal).length === 0 ? (
-                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                    Nenhum atleta inscrito nesta categoria ainda. Preencha os dados acima para cadastrar.
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontStyle: 'italic', padding: '0.5rem 0' }}>
+                    Nenhum atleta inscrito nesta categoria ainda. Digite o nome completo acima para cadastrar.
                   </p>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '180px', overflowY: 'auto' }}>
@@ -576,7 +654,7 @@ export const TeamsView = () => {
                           </div>
                           <button
                             type="button"
-                            style={{ background: 'transparent', color: '#f87171', padding: '2px' }}
+                            style={{ background: 'transparent', color: '#f87171', padding: '2px', border: 'none', cursor: 'pointer' }}
                             onClick={() => deleteAthlete(ath.id)}
                             title="Remover atleta"
                           >
@@ -606,18 +684,27 @@ export const TeamsView = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <div
                   style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '4px',
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '8px',
                     background: editColor,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontSize: '1rem',
-                    color: '#fff'
+                    color: '#fff',
+                    overflow: 'hidden'
                   }}
                 >
-                  {editLogoText || '🛡️'}
+                  {editLogoUrl ? (
+                    <img
+                      src={editLogoUrl}
+                      alt="Logo"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    editLogoText || '🛡️'
+                  )}
                 </div>
                 <h3>Editar Equipe: {editingTeam.name}</h3>
               </div>
@@ -633,7 +720,7 @@ export const TeamsView = () => {
             <form onSubmit={handleSaveEditedTeam}>
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div className="form-group">
-                  <label>Nome Oficial da Equipe *</label>
+                  <label>Nome Completo da Equipe *</label>
                   <input
                     type="text"
                     className="form-control"
@@ -643,27 +730,86 @@ export const TeamsView = () => {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                  <div className="form-group">
-                    <label>Sigla (ex: SPT)</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      maxLength={4}
-                      value={editShortName}
-                      onChange={(e) => setEditShortName(e.target.value)}
-                    />
-                  </div>
+                {/* Upload e Edição da Logo da Equipe */}
+                <div className="form-group">
+                  <label>Logo / Escudo da Equipe</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: 'rgba(0,0,0,0.25)', padding: '0.85rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                    <div
+                      style={{
+                        width: '56px',
+                        height: '56px',
+                        borderRadius: '12px',
+                        background: editColor,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        border: '2px solid rgba(255,255,255,0.2)',
+                        boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
+                        fontSize: '1.5rem',
+                        flexShrink: 0
+                      }}
+                    >
+                      {editLogoUrl ? (
+                        <img
+                          src={editLogoUrl}
+                          alt="Logo Preview"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        editLogoText || '🛡️'
+                      )}
+                    </div>
 
-                  <div className="form-group">
-                    <label>Ícone / Escudo Emoji</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      maxLength={2}
-                      value={editLogoText}
-                      onChange={(e) => setEditLogoText(e.target.value)}
-                    />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <label
+                          className="btn btn-secondary btn-sm"
+                          style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', margin: 0 }}
+                        >
+                          <Upload size={14} />
+                          <span>{editLogoUrl ? 'Alterar Imagem da Logo' : 'Carregar Imagem da Logo'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            style={{ display: 'none' }}
+                            onChange={(e) => handleLogoFileChange(e, true)}
+                          />
+                        </label>
+
+                        {editLogoUrl && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            style={{ color: '#f87171', padding: '4px 8px', fontSize: '0.75rem' }}
+                            onClick={() => setEditLogoUrl('')}
+                          >
+                            Remover Imagem
+                          </button>
+                        )}
+                      </div>
+
+                      {!editLogoUrl && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Ou use um emoji:</span>
+                          <select
+                            className="form-control"
+                            style={{ width: '130px', padding: '4px 8px', fontSize: '0.8rem' }}
+                            value={editLogoText}
+                            onChange={(e) => setEditLogoText(e.target.value)}
+                          >
+                            <option value="⚡">⚡ Raio</option>
+                            <option value="🦈">🦈 Tubarão</option>
+                            <option value="🦁">🦁 Leão</option>
+                            <option value="🔥">🔥 Fogo</option>
+                            <option value="🦅">🦅 Águia</option>
+                            <option value="🛡️">🛡️ Escudo</option>
+                            <option value="👑">👑 Coroa</option>
+                            <option value="⭐">⭐ Estrela</option>
+                          </select>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 

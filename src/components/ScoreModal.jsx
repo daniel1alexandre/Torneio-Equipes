@@ -274,10 +274,15 @@ const ScoreModalContent = () => {
                   justifyContent: 'center',
                   fontSize: '1.3rem',
                   fontWeight: 900,
+                  overflow: 'hidden',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.4)'
                 }}
               >
-                {team1?.logoText || '1'}
+                {team1?.logoUrl ? (
+                  <img src={team1.logoUrl} alt={team1.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ) : (
+                  team1?.logoText || '1'
+                )}
               </div>
               <strong style={{ fontSize: '1rem', display: 'block', color: 'var(--text-primary)' }}>
                 {team1?.name || match.team1Label}
@@ -345,10 +350,15 @@ const ScoreModalContent = () => {
                   justifyContent: 'center',
                   fontSize: '1.3rem',
                   fontWeight: 900,
+                  overflow: 'hidden',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.4)'
                 }}
               >
-                {team2?.logoText || '2'}
+                {team2?.logoUrl ? (
+                  <img src={team2.logoUrl} alt={team2.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ) : (
+                  team2?.logoText || '2'
+                )}
               </div>
               <strong style={{ fontSize: '1rem', display: 'block', color: 'var(--text-primary)' }}>
                 {team2?.name || match.team2Label}

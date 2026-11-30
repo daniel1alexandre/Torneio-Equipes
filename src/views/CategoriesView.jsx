@@ -33,14 +33,10 @@ export const CategoriesView = () => {
   // Form Categoria
   const [catName, setCatName] = useState('');
   const [catGender, setCatGender] = useState('M');
-  const [catLevel, setCatLevel] = useState('Intermediário');
-  const [catFormat, setCatFormat] = useState('1 Set até 6 games (5x5 vai a 7, 6x6 tiebreak de 7)');
-  const [catDesc, setCatDesc] = useState('');
 
   // Form Atleta Guiado (1º Equipe -> 2º Atleta da Equipe)
   const [selectedTeamId, setSelectedTeamId] = useState(teams[0]?.id || '');
   const [customAthleteName, setCustomAthleteName] = useState('');
-  const [athPhone, setAthPhone] = useState('');
 
   const handleCreateCategory = (e) => {
     e.preventDefault();
@@ -49,14 +45,13 @@ export const CategoriesView = () => {
     const newCat = addCategory({
       name: catName.trim(),
       gender: catGender,
-      level: catLevel,
-      matchFormat: catFormat,
-      description: catDesc.trim()
+      level: 'Geral',
+      matchFormat: '1 Set até 6 games'
     });
 
     setActiveCatId(newCat.id);
     setCatName('');
-    setCatDesc('');
+    setCatGender('M');
     setShowAddCatModal(false);
   };
 
@@ -77,13 +72,11 @@ export const CategoriesView = () => {
     addAthlete({
       name: finalAthName,
       teamId: selectedTeamId,
-      categoryId: activeCatId,
-      phone: athPhone.trim()
+      categoryId: activeCatId
     });
 
     // Reset
     setCustomAthleteName('');
-    setAthPhone('');
     setShowAddAthModal(false);
   };
 
@@ -104,10 +97,10 @@ export const CategoriesView = () => {
         <div className="page-header-info">
           <h2>
             <Users size={28} color="#8b5cf6" />
-            <span>Categorias & Atletas (Inscrição por Equipe)</span>
+            <span>Categorias</span>
           </h2>
           <p>
-            Defina as categorias do torneio e inscreva os atletas selecionando primeiro a equipe correspondente.
+            Defina as categorias do torneio e gerencie os atletas inscritos por equipe.
           </p>
         </div>
 
@@ -139,6 +132,9 @@ export const CategoriesView = () => {
         {categories.map((cat) => {
           const isSelected = cat.id === activeCatId;
           const count = athletes.filter((a) => a.categoryId === cat.id).length;
+          const genderLabel = cat.gender === 'F' ? 'Feminino' : cat.gender === 'X' ? 'Mista' : 'Masculino';
+          const genderColor = cat.gender === 'F' ? '#ec4899' : cat.gender === 'X' ? '#a855f7' : '#06b6d4';
+
           return (
             <div
               key={cat.id}
@@ -156,9 +152,21 @@ export const CategoriesView = () => {
               }}
             >
               <div>
-                <h4 style={{ color: '#fff', fontSize: '1.05rem', marginBottom: '0.25rem' }}>{cat.name}</h4>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                  {cat.level} • {cat.matchFormat}
+                <h4 style={{ color: '#fff', fontSize: '1.05rem', marginBottom: '0.4rem' }}>{cat.name}</h4>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      background: `${genderColor}22`,
+                      color: genderColor,
+                      border: `1px solid ${genderColor}44`
+                    }}
+                  >
+                    {genderLabel}
+                  </span>
                 </div>
                 <div style={{ fontSize: '0.75rem', color: '#a78bfa', fontWeight: 700, marginTop: '0.5rem' }}>
                   {count} {count === 1 ? 'atleta inscrito' : 'atletas inscritos'}
@@ -234,7 +242,6 @@ export const CategoriesView = () => {
                   <tr>
                     <th>Atleta</th>
                     <th>Equipe Vinculada</th>
-                    <th>Contato</th>
                     <th style={{ textAlign: 'right' }}>Ações</th>
                   </tr>
                 </thead>
@@ -259,9 +266,6 @@ export const CategoriesView = () => {
                             <span>{team?.name || 'Sem Equipe'}</span>
                           </div>
                         </td>
-                        <td style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-                          {ath.phone || '-'}
-                        </td>
                         <td style={{ textAlign: 'right' }}>
                           <button
                             className="btn btn-secondary btn-sm"
@@ -285,7 +289,7 @@ export const CategoriesView = () => {
         </div>
       )}
 
-      {/* Modal Nova Categoria */}
+      {/* Modal Nova Categoria (apenas Nome e Gênero) */}
       {showAddCatModal && (
         <div className="modal-overlay" onClick={() => setShowAddCatModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
@@ -309,57 +313,17 @@ export const CategoriesView = () => {
                   />
                 </div>
 
-                <div className="form-grid-2">
-                  <div className="form-group">
-                    <label>Gênero</label>
-                    <select
-                      className="form-control"
-                      value={catGender}
-                      onChange={(e) => setCatGender(e.target.value)}
-                    >
-                      <option value="M">Masculino</option>
-                      <option value="F">Feminino</option>
-                      <option value="X">Mista</option>
-                    </select>
-                  </div>
-
-                  <div className="form-group">
-                    <label>Nível</label>
-                    <select
-                      className="form-control"
-                      value={catLevel}
-                      onChange={(e) => setCatLevel(e.target.value)}
-                    >
-                      <option value="Iniciante">Iniciante</option>
-                      <option value="Intermediário">Intermediário</option>
-                      <option value="Avançado / Open">Avançado / Open</option>
-                      <option value="Master (+40)">Master (+40)</option>
-                    </select>
-                  </div>
-                </div>
-
                 <div className="form-group">
-                  <label>Formato dos Jogos (Regulamentar)</label>
-                  <input
-                    type="text"
+                  <label>Gênero</label>
+                  <select
                     className="form-control"
-                    value={catFormat}
-                    onChange={(e) => setCatFormat(e.target.value)}
-                  />
-                  <small style={{ color: 'var(--text-muted)', fontSize: '0.72rem', marginTop: '2px' }}>
-                    Padrão: 1 Set até 6 games (5x5 vai a 7, 6x6 tiebreak de 7)
-                  </small>
-                </div>
-
-                <div className="form-group">
-                  <label>Descrição Opcional</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Ex: Fase de grupos com 2 classificados por grupo"
-                    value={catDesc}
-                    onChange={(e) => setCatDesc(e.target.value)}
-                  />
+                    value={catGender}
+                    onChange={(e) => setCatGender(e.target.value)}
+                  >
+                    <option value="M">Masculino</option>
+                    <option value="F">Feminino</option>
+                    <option value="X">Mista</option>
+                  </select>
                 </div>
               </div>
 
@@ -380,14 +344,14 @@ export const CategoriesView = () => {
         </div>
       )}
 
-      {/* Modal Guiado: 1º Selecionar Equipe -> 2º Selecionar/Cadastrar Atleta */}
+      {/* Modal Guiado: 1º Selecionar Equipe -> 2º Cadastrar Atleta (apenas Nome Completo) */}
       {showAddAthModal && (
         <div className="modal-overlay" onClick={() => setShowAddAthModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>
                 <UserPlus size={20} color="#8b5cf6" />
-                <span>Inscrever Atleta (Fluxo Guiado por Equipe)</span>
+                <span>Inscrever Atleta por Equipe</span>
               </h3>
             </div>
             <form onSubmit={handleCreateAthleteGuided}>
@@ -396,16 +360,13 @@ export const CategoriesView = () => {
                 <div style={{ background: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.3)', padding: '0.85rem', borderRadius: 'var(--radius-md)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#22d3ee', fontWeight: 800, fontSize: '0.8rem', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
                     <span style={{ width: 18, height: 18, borderRadius: '50%', background: '#06b6d4', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem' }}>1</span>
-                    <span>Selecione Primeiro a Equipe</span>
+                    <span>Selecione a Equipe</span>
                   </div>
                   <select
                     className="form-control"
                     style={{ fontWeight: 700 }}
                     value={selectedTeamId}
-                    onChange={(e) => {
-                      setSelectedTeamId(e.target.value);
-                      setSelectedExistingAthleteId('');
-                    }}
+                    onChange={(e) => setSelectedTeamId(e.target.value)}
                   >
                     {teams.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -419,21 +380,8 @@ export const CategoriesView = () => {
                 <div style={{ background: 'rgba(139, 92, 246, 0.1)', border: '1px solid rgba(139, 92, 246, 0.3)', padding: '0.85rem', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#a78bfa', fontWeight: 800, fontSize: '0.8rem', textTransform: 'uppercase' }}>
                     <span style={{ width: 18, height: 18, borderRadius: '50%', background: '#8b5cf6', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem' }}>2</span>
-                    <span>Dados do Atleta</span>
+                    <span>Categoria e Atleta</span>
                   </div>
-
-                  <div className="form-group">
-                    <label>Nome do Atleta</label>
-                    <input
-                      type="text"
-                      required
-                      className="form-control"
-                      placeholder="Ex: Rafael Fontes"
-                      value={customAthleteName}
-                      onChange={(e) => setCustomAthleteName(e.target.value)}
-                    />
-                  </div>
-
 
                   <div className="form-group">
                     <label>Categoria de Inscrição</label>
@@ -451,13 +399,14 @@ export const CategoriesView = () => {
                   </div>
 
                   <div className="form-group">
-                    <label>Telefone / WhatsApp</label>
+                    <label>Nome Completo do Atleta</label>
                     <input
                       type="text"
+                      required
                       className="form-control"
-                      placeholder="Ex: (11) 98888-0000"
-                      value={athPhone}
-                      onChange={(e) => setAthPhone(e.target.value)}
+                      placeholder="Ex: Carlos Roberto Fontes"
+                      value={customAthleteName}
+                      onChange={(e) => setCustomAthleteName(e.target.value)}
                     />
                   </div>
                 </div>

@@ -175,7 +175,7 @@ export const Navbar = ({ tournamentMode, setTournamentMode }) => {
             onClick={() => setActiveTab6('categories')}
           >
             <Users size={16} />
-            <span>Categorias & Atletas</span>
+            <span>Categorias</span>
           </button>
 
           <button

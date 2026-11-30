@@ -579,10 +579,15 @@ const TeamGameLineupColumn = ({
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 800,
-              fontSize: '1.05rem'
+              fontSize: '1.05rem',
+              overflow: 'hidden'
             }}
           >
-            {team?.logoText || 'EQ'}
+            {team?.logoUrl ? (
+              <img src={team.logoUrl} alt={team?.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ) : (
+              team?.logoText || 'EQ'
+            )}
           </div>
           <div>
             <h3 style={{ fontSize: '1rem', margin: 0, color: 'var(--text-primary)' }}>{team?.name || teamLabel}</h3>
