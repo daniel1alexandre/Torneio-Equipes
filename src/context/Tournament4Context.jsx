@@ -6,6 +6,7 @@ import {
   initialT4Rules,
   createDisputesForTie
 } from '../data/mockTournament4';
+import { generatePersonName, isPlaceholderAthleteName } from '../utils/sampleNames';
 
 const Tournament4Context = createContext();
 
@@ -83,6 +84,48 @@ export const Tournament4Provider = ({ children }) => {
     setTeams((prev) =>
       prev.map((t) => (t.id === teamId ? { ...t, ...updatedFields } : t))
     );
+  };
+
+  /**
+   * Gera nomes de exemplo para os 4 atletas (2H + 2M) das equipes.
+   * Por padrão só substitui vagas vazias/genéricas ("Homem 1", "Mulher 2"...);
+   * com `overwrite: true` troca os nomes de todos os atletas das equipes escolhidas.
+   * @param {{ teamIds?: string[], overwrite?: boolean }} opções — teamIds vazio = todas as equipes
+   * @returns {number} quantidade de nomes gerados
+   */
+  const generateSampleAthletesT4 = ({ teamIds, overwrite = false } = {}) => {
+    const usedNames = new Set(
+      teams.flatMap((t) => [...(t.athletes?.men || []), ...(t.athletes?.women || [])].map((a) => a.name))
+    );
+    let count = 0;
+
+    const fill = (list, gender, teamId) =>
+      [0, 1].map((i) => {
+        const ath = list?.[i] || { id: `ath-${gender === 'M' ? 'm' : 'w'}${i + 1}-${teamId}`, nickname: '', phone: '' };
+        if (!overwrite && !isPlaceholderAthleteName(ath.name)) return ath;
+        const name = generatePersonName(gender, usedNames);
+        usedNames.add(name);
+        count++;
+        return { ...ath, name };
+      });
+
+    const updated = teams.map((t) => {
+      if (teamIds && !teamIds.includes(t.id)) return t;
+      if (overwrite) {
+        // libera os nomes atuais da equipe para não bloquear a geração
+        [...(t.athletes?.men || []), ...(t.athletes?.women || [])].forEach((a) => usedNames.delete(a.name));
+      }
+      return {
+        ...t,
+        athletes: {
+          men: fill(t.athletes?.men, 'M', t.id),
+          women: fill(t.athletes?.women, 'F', t.id)
+        }
+      };
+    });
+
+    if (count > 0) setTeams(updated);
+    return count;
   };
 
   const deleteTeam = (teamId) => {
@@ -717,6 +760,7 @@ export const Tournament4Provider = ({ children }) => {
         setTeamFormModal,
         // Ações
         addTeam,
+        generateSampleAthletesT4,
         updateTeam,
         deleteTeam,
         saveTieLineup,

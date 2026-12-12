@@ -55,7 +55,7 @@ export const T4ConfrontosView = () => {
       {/* View Header */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(16, 185, 129, 0.08) 100%)',
+          background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(0, 168, 150, 0.08) 100%)',
           border: '1px solid var(--border-highlight)',
           borderRadius: '20px',
           padding: '1.5rem 1.75rem',
@@ -231,7 +231,7 @@ export const T4ConfrontosView = () => {
           const disputesWonT2 = tie.score.disputesWonT2;
 
           let statusBadgeText = 'Pendente Escalação';
-          let statusBadgeBg = 'rgba(245, 158, 11, 0.15)';
+          let statusBadgeBg = 'rgba(255, 183, 3, 0.15)';
           let statusBadgeColor = 'var(--accent-amber)';
 
           if (tie.status === 'em_andamento') {
@@ -244,7 +244,7 @@ export const T4ConfrontosView = () => {
             statusBadgeColor = 'var(--accent-indigo)';
           } else if (bothLineupOk) {
             statusBadgeText = 'ESCALAÇÃO CONFIRMADA (PRONTO)';
-            statusBadgeBg = 'rgba(16, 185, 129, 0.15)';
+            statusBadgeBg = 'rgba(0, 168, 150, 0.15)';
             statusBadgeColor = 'var(--primary)';
           }
 
@@ -313,7 +313,7 @@ export const T4ConfrontosView = () => {
                       borderRadius: '8px',
                       fontSize: '0.78rem',
                       fontWeight: 700,
-                      background: bothLineupOk ? 'rgba(16, 185, 129, 0.15)' : 'linear-gradient(135deg, #f59e0b, #d97706)',
+                      background: bothLineupOk ? 'rgba(0, 168, 150, 0.15)' : 'linear-gradient(135deg, #ffb703, #d97706)',
                       color: bothLineupOk ? 'var(--primary)' : '#000',
                       border: bothLineupOk ? '1px solid var(--primary)' : 'none',
                       cursor: 'pointer',
@@ -370,7 +370,7 @@ export const T4ConfrontosView = () => {
                       justifyContent: 'center',
                       fontSize: '1.5rem',
                       color: '#fff',
-                      boxShadow: `0 4px 16px ${t1?.color || '#10b981'}44`
+                      boxShadow: `0 4px 16px ${t1?.color || '#00a896'}44`
                     }}
                   >
                     {t1?.logoText || '⚡'}

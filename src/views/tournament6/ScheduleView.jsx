@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useTournament } from '../context/TournamentContext';
+import { useTournament } from '../../context/TournamentContext';
 import {
   Calendar,
   Clock,
@@ -282,7 +282,7 @@ export const ScheduleView = () => {
               </div>
 
               {configSuccessMsg && (
-                <div style={{ background: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.4)', borderRadius: 'var(--radius-sm)', padding: '0.75rem', color: '#34d399', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '1rem' }}>
+                <div style={{ background: 'rgba(0, 168, 150, 0.15)', border: '1px solid rgba(0, 168, 150, 0.4)', borderRadius: 'var(--radius-sm)', padding: '0.75rem', color: '#2dd4bf', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '1rem' }}>
                   <Check size={16} />
                   <span>Configurações salvas e horários distribuídos com sucesso!</span>
                 </div>
@@ -316,9 +316,9 @@ export const ScheduleView = () => {
           </div>
 
           {/* Painel de Cálculo & Diagnóstico */}
-          <div className="glass-card" style={{ background: 'rgba(21, 31, 50, 0.9)' }}>
+          <div className="glass-card" style={{ background: 'rgba(13, 31, 45, 0.9)' }}>
             <h4 style={{ color: '#fff', fontSize: '1.05rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Clock size={18} color="#f59e0b" />
+              <Clock size={18} color="#ffb703" />
               <span>Diagnóstico de Capacidade da Arena</span>
             </h4>
 
@@ -330,7 +330,7 @@ export const ScheduleView = () => {
 
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.65rem 0.85rem', background: 'rgba(0,0,0,0.3)', borderRadius: 'var(--radius-sm)' }}>
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Jogos por Quadra no Período:</span>
-                <strong style={{ color: '#34d399' }}>{gamesPerCourt} partidas</strong>
+                <strong style={{ color: '#2dd4bf' }}>{gamesPerCourt} partidas</strong>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.65rem 0.85rem', background: 'rgba(0,0,0,0.3)', borderRadius: 'var(--radius-sm)' }}>
@@ -343,9 +343,9 @@ export const ScheduleView = () => {
                 <strong style={{ color: '#facc15' }}>{totalMatchesCount} confrontos</strong>
               </div>
 
-              <div style={{ marginTop: '0.5rem', padding: '0.85rem', borderRadius: 'var(--radius-sm)', background: totalTournamentCapacity >= totalMatchesCount ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)', border: `1px solid ${totalTournamentCapacity >= totalMatchesCount ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}` }}>
+              <div style={{ marginTop: '0.5rem', padding: '0.85rem', borderRadius: 'var(--radius-sm)', background: totalTournamentCapacity >= totalMatchesCount ? 'rgba(0, 168, 150, 0.15)' : 'rgba(239, 68, 68, 0.15)', border: `1px solid ${totalTournamentCapacity >= totalMatchesCount ? 'rgba(0, 168, 150, 0.3)' : 'rgba(239, 68, 68, 0.3)'}` }}>
                 {totalTournamentCapacity >= totalMatchesCount ? (
-                  <span style={{ color: '#34d399', fontSize: '0.82rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ color: '#2dd4bf', fontSize: '0.82rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <CheckCircle size={16} /> A arena comporta todos os jogos no horário estipulado com folga.
                   </span>
                 ) : (
@@ -443,7 +443,7 @@ export const ScheduleView = () => {
                             return (
                               <tr key={m.id} style={{ background: isLive ? 'rgba(239, 68, 68, 0.05)' : undefined }}>
                                 <td>
-                                  <strong style={{ color: m.startTime ? '#34d399' : 'var(--text-muted)', fontSize: '0.9rem' }}>
+                                  <strong style={{ color: m.startTime ? '#2dd4bf' : 'var(--text-muted)', fontSize: '0.9rem' }}>
                                     {m.startTime ? `⏰ ${m.startTime}` : 'A definir'}
                                   </strong>
                                 </td>
@@ -460,11 +460,11 @@ export const ScheduleView = () => {
                                   </span>
                                 </td>
                                 <td>
-                                  <strong style={{ color: isFinished && m.winnerId === m.team1Id ? '#34d399' : '#fff' }}>
+                                  <strong style={{ color: isFinished && m.winnerId === m.team1Id ? '#2dd4bf' : '#fff' }}>
                                     {m.team1Label}
                                   </strong>
                                   <span style={{ color: 'var(--text-muted)', margin: '0 6px' }}>vs</span>
-                                  <strong style={{ color: isFinished && m.winnerId === m.team2Id ? '#34d399' : '#fff' }}>
+                                  <strong style={{ color: isFinished && m.winnerId === m.team2Id ? '#2dd4bf' : '#fff' }}>
                                     {m.team2Label}
                                   </strong>
                                   <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
@@ -474,7 +474,7 @@ export const ScheduleView = () => {
                                 <td style={{ textAlign: 'center' }}>
                                   {isFinished ? (
                                     <div>
-                                      <span style={{ color: '#10b981', fontWeight: 800 }}>
+                                      <span style={{ color: '#00a896', fontWeight: 800 }}>
                                         {m.seriesScore ? `${m.seriesScore.winsT1} x ${m.seriesScore.winsT2} (Fim MD3)` : `${g1} x ${g2} (Fim)`}
                                       </span>
                                     </div>
@@ -497,9 +497,9 @@ export const ScheduleView = () => {
                                       style={{
                                         padding: '3px 8px',
                                         fontSize: '0.72rem',
-                                        background: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(6, 182, 212, 0.15)',
+                                        background: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
                                         color: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'var(--primary)' : 'var(--accent-cyan)',
-                                        borderColor: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(16, 185, 129, 0.4)' : 'rgba(6, 182, 212, 0.4)'
+                                        borderColor: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.4)' : 'rgba(6, 182, 212, 0.4)'
                                       }}
                                       onClick={() => setCoachLineupMatch(m)}
                                       title="Escalação das duplas pelo técnico antes do jogo"
@@ -557,7 +557,7 @@ export const ScheduleView = () => {
               className="btn btn-secondary btn-sm"
               onClick={() => generateScheduleFromConfig()}
             >
-              <Sparkles size={14} color="#34d399" />
+              <Sparkles size={14} color="#2dd4bf" />
               <span>Auto-Distribuir Cards</span>
             </button>
           </div>
@@ -680,7 +680,7 @@ export const ScheduleView = () => {
                             >
                               {/* Header do Card */}
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem' }}>
-                                <span style={{ fontWeight: 800, color: '#34d399', background: 'rgba(16, 185, 129, 0.15)', padding: '2px 7px', borderRadius: '5px' }}>
+                                <span style={{ fontWeight: 800, color: '#2dd4bf', background: 'rgba(0, 168, 150, 0.15)', padding: '2px 7px', borderRadius: '5px' }}>
                                   ⏰ {m.startTime || '--:--'}
                                 </span>
                                 <span style={{ color: 'var(--accent-cyan)', fontWeight: 700, fontSize: '0.75rem' }}>
@@ -722,9 +722,9 @@ export const ScheduleView = () => {
                                       justifyContent: 'center',
                                       gap: '5px',
                                       borderRadius: '8px',
-                                      background: isLineupConfirmed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(6, 182, 212, 0.15)',
+                                      background: isLineupConfirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
                                       color: isLineupConfirmed ? 'var(--primary)' : 'var(--accent-cyan)',
-                                      border: `1px solid ${isLineupConfirmed ? 'rgba(16, 185, 129, 0.4)' : 'rgba(6, 182, 212, 0.4)'}`,
+                                      border: `1px solid ${isLineupConfirmed ? 'rgba(0, 168, 150, 0.4)' : 'rgba(6, 182, 212, 0.4)'}`,
                                       cursor: 'pointer'
                                     }}
                                     onClick={() => setCoachLineupMatch(m)}
@@ -834,7 +834,7 @@ export const ScheduleView = () => {
             {/* Painel Lateral: Cards Sem Quadra */}
             <div className="glass-card" style={{ padding: '1rem' }}>
               <h4 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Clock size={16} color="#f59e0b" />
+                <Clock size={16} color="#ffb703" />
                 <span>Confrontos Pendentes ({filteredUnscheduledMatches.length})</span>
               </h4>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.75rem', marginBottom: '0.65rem' }}>
@@ -869,7 +869,7 @@ export const ScheduleView = () => {
 
               {filteredUnscheduledMatches.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                  <CheckCircle size={22} style={{ color: '#10b981', margin: '0 auto 0.4rem' }} />
+                  <CheckCircle size={22} style={{ color: '#00a896', margin: '0 auto 0.4rem' }} />
                   {unscheduledMatches.length === 0
                     ? 'Todos os confrontos foram alocados em quadras!'
                     : 'Nenhum confronto pendente nesta categoria.'}
@@ -908,7 +908,7 @@ export const ScheduleView = () => {
                               flex: 1,
                               fontSize: '0.72rem',
                               padding: '3px',
-                              background: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(6, 182, 212, 0.15)',
+                              background: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
                               color: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'var(--primary)' : 'var(--accent-cyan)'
                             }}
                             onClick={() => setCoachLineupMatch(m)}

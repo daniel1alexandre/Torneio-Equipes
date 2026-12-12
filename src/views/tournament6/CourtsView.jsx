@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useTournament } from '../context/TournamentContext';
+import { useTournament } from '../../context/TournamentContext';
 import {
   LayoutGrid,
   Calendar,
@@ -19,7 +19,7 @@ import {
   ChevronRight,
   X
 } from 'lucide-react';
-import { TeamLogo } from '../components/TeamLogo';
+import { TeamLogo } from '../../components/TeamLogo';
 
 export const CourtsView = () => {
   const {
@@ -151,7 +151,7 @@ export const CourtsView = () => {
       >
         <div>
           <h2 style={{ fontSize: '1.4rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
-            <LayoutGrid size={24} color="#10b981" />
+            <LayoutGrid size={24} color="#00a896" />
             <span>Mapa das Quadras & Controle Ao Vivo</span>
           </h2>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
@@ -202,10 +202,10 @@ export const CourtsView = () => {
               gap: '6px',
               padding: '6px 12px',
               borderRadius: '20px',
-              background: 'rgba(16, 185, 129, 0.15)',
-              border: '1px solid rgba(16, 185, 129, 0.4)',
+              background: 'rgba(0, 168, 150, 0.15)',
+              border: '1px solid rgba(0, 168, 150, 0.4)',
               fontSize: '0.78rem',
-              color: '#34d399'
+              color: '#2dd4bf'
             }}
           >
             <span>Livres:</span>
@@ -219,8 +219,8 @@ export const CourtsView = () => {
               gap: '6px',
               padding: '6px 12px',
               borderRadius: '20px',
-              background: 'rgba(245, 158, 11, 0.15)',
-              border: '1px solid rgba(245, 158, 11, 0.4)',
+              background: 'rgba(255, 183, 3, 0.15)',
+              border: '1px solid rgba(255, 183, 3, 0.4)',
               fontSize: '0.78rem',
               color: '#fbbf24'
             }}
@@ -250,7 +250,7 @@ export const CourtsView = () => {
               Quadras da Arena ({courts.length})
             </span>
             {freeCourts > 0 && (
-              <span style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 600 }}>
+              <span style={{ fontSize: '0.75rem', color: '#2dd4bf', fontWeight: 600 }}>
                 💡 {freeCourts} {freeCourts === 1 ? 'quadra disponível para receber jogos' : 'quadras disponíveis para receber jogos'}
               </span>
             )}
@@ -281,10 +281,10 @@ export const CourtsView = () => {
                     background: isBusy
                       ? 'rgba(239, 68, 68, 0.05)'
                       : isDragOver
-                      ? 'rgba(16, 185, 129, 0.18)'
+                      ? 'rgba(0, 168, 150, 0.18)'
                       : 'var(--bg-card)',
                     border: isDragOver
-                      ? '2px dashed #10b981'
+                      ? '2px dashed #00a896'
                       : isBusy
                       ? '1px solid rgba(239, 68, 68, 0.4)'
                       : '1px solid var(--border-color)',
@@ -297,7 +297,7 @@ export const CourtsView = () => {
                     position: 'relative',
                     transition: 'all 0.15s ease',
                     boxShadow: isDragOver
-                      ? '0 0 15px rgba(16, 185, 129, 0.4)'
+                      ? '0 0 15px rgba(0, 168, 150, 0.4)'
                       : '0 2px 8px rgba(0,0,0,0.2)'
                   }}
                 >
@@ -342,8 +342,8 @@ export const CourtsView = () => {
                             display: 'flex',
                             alignItems: 'center',
                             gap: '4px',
-                            background: 'rgba(16, 185, 129, 0.15)',
-                            color: '#34d399',
+                            background: 'rgba(0, 168, 150, 0.15)',
+                            color: '#2dd4bf',
                             padding: '2px 8px',
                             borderRadius: '12px',
                             fontSize: '0.7rem',
@@ -417,7 +417,7 @@ export const CourtsView = () => {
                           padding: '4px 8px',
                           borderRadius: '6px',
                           marginBottom: '0.5rem',
-                          borderLeft: `3px solid ${team2?.color || '#f59e0b'}`
+                          borderLeft: `3px solid ${team2?.color || '#ffb703'}`
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
@@ -469,7 +469,7 @@ export const CourtsView = () => {
                         borderRadius: '8px',
                         padding: '1rem 0.5rem',
                         textAlign: 'center',
-                        background: isDragOver ? 'rgba(16, 185, 129, 0.1)' : 'transparent',
+                        background: isDragOver ? 'rgba(0, 168, 150, 0.1)' : 'transparent',
                         cursor: 'pointer'
                       }}
                       onClick={() => {
@@ -485,12 +485,12 @@ export const CourtsView = () => {
                           width: '32px',
                           height: '32px',
                           borderRadius: '50%',
-                          background: isDragOver ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.15)',
+                          background: isDragOver ? 'rgba(0, 168, 150, 0.3)' : 'rgba(0, 168, 150, 0.15)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           marginBottom: '0.4rem',
-                          color: '#34d399'
+                          color: '#2dd4bf'
                         }}
                       >
                         <Play size={16} />
@@ -592,7 +592,7 @@ export const CourtsView = () => {
           >
             {filteredPendingMatches.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                <CheckCircle size={24} style={{ color: '#10b981', margin: '0 auto 0.5rem', opacity: 0.7 }} />
+                <CheckCircle size={24} style={{ color: '#00a896', margin: '0 auto 0.5rem', opacity: 0.7 }} />
                 <p>Nenhum jogo aguardando quadra no momento.</p>
               </div>
             ) : (
@@ -653,8 +653,8 @@ export const CourtsView = () => {
                           padding: '2px 8px',
                           fontSize: '0.7rem',
                           height: '24px',
-                          color: '#34d399',
-                          borderColor: 'rgba(16, 185, 129, 0.4)',
+                          color: '#2dd4bf',
+                          borderColor: 'rgba(0, 168, 150, 0.4)',
                           gap: '3px'
                         }}
                         onClick={() => handleQuickLaunchMatch(match.id)}
@@ -678,7 +678,7 @@ export const CourtsView = () => {
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>
-                <Plus size={20} color="#10b981" />
+                <Plus size={20} color="#00a896" />
                 <span>Nova Quadra da Arena</span>
               </h3>
             </div>

@@ -12,7 +12,7 @@ export const T4CourtsView = () => {
       {/* Header */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(16, 185, 129, 0.08) 100%)',
+          background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(0, 168, 150, 0.08) 100%)',
           border: '1px solid var(--border-highlight)',
           borderRadius: '20px',
           padding: '1.5rem 1.75rem',
@@ -85,7 +85,7 @@ export const T4CourtsView = () => {
                     fontWeight: 800,
                     padding: '3px 10px',
                     borderRadius: '12px',
-                    background: isOccupied ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.15)',
+                    background: isOccupied ? 'rgba(239, 68, 68, 0.2)' : 'rgba(0, 168, 150, 0.15)',
                     color: isOccupied ? 'var(--status-live)' : 'var(--primary)',
                     letterSpacing: '0.04em'
                   }}

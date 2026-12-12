@@ -215,7 +215,7 @@ const T4ScoreModalContent = ({ tie, dispute }) => {
 
         {/* Tiebreak inputs if active */}
         {isTiebreak && (
-          <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: '12px', padding: '1rem', marginBottom: '1.25rem' }}>
+          <div style={{ background: 'rgba(255, 183, 3, 0.08)', border: '1px solid rgba(255, 183, 3, 0.25)', borderRadius: '12px', padding: '1rem', marginBottom: '1.25rem' }}>
             <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent-amber)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Flame size={16} />
               Tiebreak Ativado (6x6) - Digite a pontuação do Tiebreak (mínimo 7 pontos com vantagem de 2):
@@ -306,7 +306,7 @@ const T4ScoreModalContent = ({ tie, dispute }) => {
               borderRadius: '10px',
               fontSize: '0.9rem',
               fontWeight: 700,
-              background: 'linear-gradient(135deg, var(--primary), #059669)',
+              background: 'linear-gradient(135deg, var(--primary), #028090)',
               color: '#fff',
               border: 'none',
               cursor: 'pointer',

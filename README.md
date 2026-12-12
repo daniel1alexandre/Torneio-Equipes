@@ -1,16 +1,85 @@
-# React + Vite
+# DB Eventos — Gerenciador de Torneio de Equipes (Beach Tennis & Padel)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplicativo web para organizar torneios **inter-equipes** em dois formatos: **6 atletas** (duplas por categoria, grupos + mata-mata) e **4 atletas** (2 homens + 2 mulheres, eliminatória simples com 5 disputas por confronto). Visual alinhado à identidade da **Copa das Federações**.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 🚀 Como Executar
 
-## React Compiler
+Requer Node.js 20+.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
+npm run dev       # servidor de desenvolvimento (http://localhost:5173)
+npm run build     # build de produção em dist/
+npm run lint      # verificação com oxlint
+```
 
-## Expanding the Oxlint configuration
+Os dados ficam salvos no `localStorage` do navegador.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+---
+
+## 🎯 Principais Funcionalidades
+
+### 🎾 Torneio 6 Atletas
+- **Programação** por quadras e horários (arrastar e soltar).
+- **Mapa das Quadras** com placar ao vivo.
+- **Chaveamento** (fase de grupos + mata-mata).
+- **Classificação** por categoria e pontuação geral das equipes.
+- **Equipes** e **Categorias** com inscrição de atletas.
+- **Regras & Pontuação** editáveis.
+
+### 🏆 Torneio 4 Atletas (2H + 2M)
+- Eliminatória simples com 5 disputas por confronto (Dupla Masc, Dupla Fem, Mista, Simples Masc, Simples Fem).
+- Escalação prévia obrigatória pelo capitão/técnico.
+- Confrontos & súmulas, quadras ao vivo e classificação geral.
+
+### 🎲 Gerador de Nomes Exemplo
+Para testar ou demonstrar o sistema sem digitar dados reais (todos os nomes são fictícios):
+
+| Onde | O que faz |
+| --- | --- |
+| **Categorias → "Gerar Nomes (todas as categorias)"** | Cria uma dupla de exemplo para cada equipe em todas as categorias. |
+| **Categorias → "Gerar nomes"** (em cada card) | Cria a dupla de cada equipe só naquela categoria. |
+| **Equipes → "Gerar Nomes (todas as equipes)"** | Igual ao anterior, a partir da tela de equipes. |
+| **Equipes → "Gerar nomes exemplo desta equipe"** | Cria as duplas de uma equipe em todas as categorias. |
+| **🎲 ao lado dos campos** | Sugere um nome de equipe completo (nome, cor, ícone, capitão, cidade) ou de atleta. |
+| **4 Atletas → "Nomes" / "Gerar Nomes (todas as equipes)"** | Gera os 2 homens + 2 mulheres das equipes (pede confirmação antes de substituir nomes existentes). |
+
+Regras do gerador:
+- Respeita o gênero da categoria: **Masculina** → 2 homens, **Feminina** → 2 mulheres, **Mista** → 1 homem + 1 mulher.
+- No formato 6 atletas **só completa vagas vazias** — atletas já cadastrados não são alterados.
+- Evita nomes repetidos dentro do torneio.
+
+---
+
+## 📁 Estrutura do Projeto
+
+```
+src/
+├── App.jsx                    # Alterna entre Início, Torneio 6 e Torneio 4
+├── index.css                  # Design system (paleta Oceano & Sol)
+├── components/
+│   ├── Navbar.jsx             # Barra de topo + abas de navegação
+│   ├── SampleNamesButton.jsx  # Botões do gerador de nomes exemplo
+│   ├── TeamLogo.jsx
+│   └── tournament6/           # Modais do torneio de 6 atletas
+├── context/
+│   ├── TournamentContext.jsx  # Estado do torneio 6 atletas
+│   └── Tournament4Context.jsx # Estado do torneio 4 atletas
+├── data/                      # Dados iniciais de exemplo
+├── utils/
+│   ├── lineupRules6.js
+│   └── sampleNames.js         # Listas e funções do gerador de nomes
+└── views/
+    ├── HomeSelectionView.jsx
+    ├── tournament6/           # Telas do torneio de 6 atletas
+    └── tournament4/           # Telas do torneio de 4 atletas
+```
+
+---
+
+## 🎨 Identidade Visual
+- **Paleta**: turquesa e azul oceânico (`#028090`, `#00A896`, `#091B2C`) + areia, laranja e dourado (`#F4A261`, `#E76F51`, `#FFB703`).
+- **Tipografia**: Google Fonts *Plus Jakarta Sans* e *Outfit*.
+- **Layout**: barra de topo em degradê oceânico, abas claras com sublinhado turquesa e fundo escuro com marca d'água do logo — o mesmo padrão da Copa das Federações.

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useTournament } from '../context/TournamentContext';
+import { useTournament } from '../../context/TournamentContext';
 import {
   X,
   Trophy,
@@ -228,7 +228,7 @@ const ScoreModalContent = () => {
                     fontWeight: 800,
                     padding: '2px 8px',
                     borderRadius: '12px',
-                    background: 'rgba(245, 158, 11, 0.2)',
+                    background: 'rgba(255, 183, 3, 0.2)',
                     color: 'var(--accent-amber)'
                   }}
                 >
@@ -253,7 +253,7 @@ const ScoreModalContent = () => {
               gridTemplateColumns: '1fr auto 1fr',
               alignItems: 'center',
               gap: '1rem',
-              background: 'linear-gradient(180deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.9))',
+              background: 'linear-gradient(180deg, rgba(30, 41, 59, 0.7), rgba(11, 26, 40, 0.9))',
               padding: '1.1rem',
               borderRadius: '16px',
               border: '1px solid var(--border-color)',
@@ -327,7 +327,7 @@ const ScoreModalContent = () => {
                     fontWeight: 700,
                     padding: '2px 8px',
                     borderRadius: '8px',
-                    background: isSeriesOver ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255,255,255,0.08)',
+                    background: isSeriesOver ? 'rgba(0, 168, 150, 0.2)' : 'rgba(255,255,255,0.08)',
                     color: isSeriesOver ? 'var(--primary)' : 'var(--text-secondary)'
                   }}
                 >
@@ -413,7 +413,7 @@ const ScoreModalContent = () => {
                       padding: '8px 10px',
                       borderRadius: '8px',
                       border: isTabActive ? '1px solid var(--primary)' : '1px solid transparent',
-                      background: isTabActive ? 'rgba(16, 185, 129, 0.18)' : 'rgba(255,255,255,0.03)',
+                      background: isTabActive ? 'rgba(0, 168, 150, 0.18)' : 'rgba(255,255,255,0.03)',
                       color: isTabActive ? '#fff' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       textAlign: 'left',
@@ -478,8 +478,8 @@ const ScoreModalContent = () => {
           {activeGameOrder === 3 && isGame3Dispensed && (
             <div
               style={{
-                background: 'rgba(16, 185, 129, 0.1)',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
+                background: 'rgba(0, 168, 150, 0.1)',
+                border: '1px solid rgba(0, 168, 150, 0.3)',
                 borderRadius: '12px',
                 padding: '1rem',
                 textAlign: 'center'
@@ -546,7 +546,7 @@ const ScoreModalContent = () => {
 
                 {/* Games Equipe 2 */}
                 <div style={{ textAlign: 'center' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: team2?.color || '#f59e0b' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: team2?.color || '#ffb703' }}>
                     {team2?.shortName || team2?.name || 'EQUIPE 2'}
                   </span>
                   <input
@@ -676,7 +676,7 @@ const ScoreModalContent = () => {
               {isSeriesOver && (
                 <button
                   className="btn btn-primary"
-                  style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
+                  style={{ background: 'linear-gradient(135deg, #00a896, #028090)' }}
                   onClick={() => handleFinishFullConfrontation(winsT1 >= 2 ? match.team1Id : match.team2Id)}
                 >
                   <Trophy size={16} />

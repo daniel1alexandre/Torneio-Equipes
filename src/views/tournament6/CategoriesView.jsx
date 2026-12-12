@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useTournament } from '../context/TournamentContext';
+import { useTournament } from '../../context/TournamentContext';
 import {
   Users,
   Plus,
@@ -12,6 +12,8 @@ import {
   ArrowRight,
   X
 } from 'lucide-react';
+import { SampleNamesButton, DiceInputButton } from '../../components/SampleNamesButton';
+import { generatePersonName } from '../../utils/sampleNames';
 
 export const CategoriesView = () => {
   const {
@@ -21,8 +23,17 @@ export const CategoriesView = () => {
     addCategory,
     deleteCategory,
     addAthlete,
-    deleteAthlete
+    deleteAthlete,
+    generateSampleAthletes
   } = useTournament();
+
+  // Sugere um nome de exemplo respeitando o gênero da categoria (na mista alterna H/M)
+  const suggestAthleteName = () => {
+    const cat = categories.find((c) => c.id === activeCatId);
+    const gender = cat?.gender === 'F' ? 'F' : cat?.gender === 'X' ? (pendingAthletes.length % 2 === 0 ? 'M' : 'F') : 'M';
+    const used = [...athletes.map((a) => a.name), ...pendingAthletes];
+    setCustomAthleteName(generatePersonName(gender, used));
+  };
 
   const [activeCatId, setActiveCatId] = useState(categories[0]?.id || '');
   const [searchTerm, setSearchTerm] = useState('');
@@ -125,6 +136,13 @@ export const CategoriesView = () => {
         </div>
 
         <div className="page-header-actions">
+          <SampleNamesButton
+            label="Gerar Nomes (todas as categorias)"
+            onGenerate={() => generateSampleAthletes()}
+            disabled={teams.length === 0 || categories.length === 0}
+            title="Cria uma dupla de exemplo para cada equipe em todas as categorias (só nas vagas vazias)"
+          />
+
           <button
             className="btn btn-secondary"
             onClick={() => setShowAddCatModal(true)}
@@ -193,6 +211,14 @@ export const CategoriesView = () => {
                 <div style={{ fontSize: '0.75rem', color: '#a78bfa', fontWeight: 700, marginTop: '0.5rem' }}>
                   {count} {count === 1 ? 'atleta inscrito' : 'atletas inscritos'}
                 </div>
+                <SampleNamesButton
+                  small
+                  label="Gerar nomes"
+                  style={{ marginTop: '0.6rem' }}
+                  disabled={teams.length === 0}
+                  onGenerate={() => generateSampleAthletes({ categoryIds: [cat.id] })}
+                  title={`Cria uma dupla de exemplo para cada equipe em ${cat.name} (só nas vagas vazias)`}
+                />
               </div>
 
               <button
@@ -227,7 +253,13 @@ export const CategoriesView = () => {
               </span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <SampleNamesButton
+                small
+                label={`Gerar nomes em ${selectedCategory.name}`}
+                disabled={teams.length === 0}
+                onGenerate={() => generateSampleAthletes({ categoryIds: [selectedCategory.id] })}
+              />
               <div style={{ position: 'relative' }}>
                 <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                 <input
@@ -459,6 +491,7 @@ export const CategoriesView = () => {
                         <Plus size={15} />
                         <span>Adicionar outro</span>
                       </button>
+                      <DiceInputButton onClick={suggestAthleteName} />
                     </div>
                     <small style={{ color: 'var(--text-muted)', fontSize: '0.72rem', marginTop: '4px', display: 'block' }}>
                       Digite o nome e clique em <strong>Adicionar outro</strong> (ou pressione <strong>Enter</strong>) para inscrever vários atletas de uma vez.

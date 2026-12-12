@@ -12,6 +12,7 @@ import {
   createDefaultBestOf3Games,
   normalizeMatchBestOf3
 } from '../utils/lineupRules6';
+import { generatePersonName, pairGendersForCategory } from '../utils/sampleNames';
 
 
 const TournamentContext = createContext();
@@ -301,7 +302,8 @@ export const TournamentProvider = ({ children }) => {
   const addAthlete = (athlete) => {
     const newAthlete = {
       ...athlete,
-      id: `ath-${Date.now()}`
+      // sufixo aleatório evita IDs duplicados quando vários atletas são salvos no mesmo instante
+      id: `ath-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     };
     setAthletes((prev) => [...prev, newAthlete]);
     return newAthlete;
@@ -311,6 +313,40 @@ export const TournamentProvider = ({ children }) => {
     setAthletes((prev) =>
       prev.map((ath) => (ath.id === id ? { ...ath, ...updatedFields } : ath))
     );
+  };
+
+  /**
+   * Gera nomes de exemplo para as duplas (2 atletas) de cada equipe em cada categoria.
+   * Só completa as vagas que faltam — atletas já cadastrados são mantidos.
+   * Respeita o gênero da categoria (Masculina, Feminina ou Mista).
+   * @param {{ teamIds?: string[], categoryIds?: string[] }} filtro — vazio = todas
+   * @returns {number} quantidade de atletas criados
+   */
+  const generateSampleAthletes = ({ teamIds, categoryIds } = {}) => {
+    const targetTeams = teams.filter((t) => !teamIds || teamIds.includes(t.id));
+    const targetCats = categories.filter((c) => !categoryIds || categoryIds.includes(c.id));
+    const usedNames = new Set(athletes.map((a) => a.name));
+    const created = [];
+
+    targetTeams.forEach((team) => {
+      targetCats.forEach((cat) => {
+        const existing = athletes.filter((a) => a.teamId === team.id && a.categoryId === cat.id);
+        const genders = pairGendersForCategory(cat.gender);
+        for (let slot = existing.length; slot < genders.length; slot++) {
+          const name = generatePersonName(genders[slot], usedNames);
+          usedNames.add(name);
+          created.push({
+            id: `ath-${Date.now()}-${created.length}-${Math.random().toString(36).slice(2, 6)}`,
+            name,
+            teamId: team.id,
+            categoryId: cat.id
+          });
+        }
+      });
+    });
+
+    if (created.length > 0) setAthletes((prev) => [...prev, ...created]);
+    return created.length;
   };
 
   const deleteAthlete = (id) => {
@@ -1715,6 +1751,7 @@ export const TournamentProvider = ({ children }) => {
 
         athletes,
         addAthlete,
+        generateSampleAthletes,
         updateAthlete,
         deleteAthlete,
 

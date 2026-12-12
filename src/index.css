@@ -1,55 +1,65 @@
 /* ==========================================================================
-   ArenaMaster - Tournament Management Design System
+   DB Eventos — Design System (identidade visual Copa das Federações)
    ========================================================================== */
 
 :root {
   --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  /* Color Palette - Dark Sports Arena Theme */
-  --bg-darker: #090d16;
-  --bg-dark: #0f172a;
-  --bg-card: #151f32;
-  --bg-card-hover: #1b2842;
-  --bg-card-glass: rgba(21, 31, 50, 0.75);
-  --border-color: rgba(255, 255, 255, 0.08);
-  --border-highlight: rgba(255, 255, 255, 0.16);
-  
-  /* Primary & Accent Tones */
-  --primary: #10b981;
-  --primary-glow: rgba(16, 185, 129, 0.25);
-  --accent-cyan: #06b6d4;
-  --accent-amber: #f59e0b;
+  /* Paleta Oceano & Sol (mesma identidade visual da Copa das Federações) */
+  --ocean-dark: #091b2c;
+  --ocean-mid: #004b57;
+  --ocean: #028090;
+  --ocean-light: #e0f4f7;
+  --teal: #00a896;
+  --sand: #f4a261;
+  --sunset: #e76f51;
+  --gold: #ffb703;
+
+  /* Superfícies */
+  --bg-darker: #050e1a;
+  --bg-dark: #0b1a30;
+  --bg-card: #0f2433;
+  --bg-card-hover: #143042;
+  --bg-card-glass: rgba(13, 31, 45, 0.88);
+  --border-color: rgba(255, 255, 255, 0.12);
+  --border-highlight: rgba(2, 128, 144, 0.55);
+
+  /* Tons Primários & Destaques */
+  --primary: #00a896;
+  --primary-glow: rgba(2, 128, 144, 0.35);
+  --accent-cyan: #22d3ee;
+  --accent-amber: #ffb703;
   --accent-rose: #f43f5e;
-  --accent-purple: #8b5cf6;
+  --accent-purple: #a855f7;
   --accent-indigo: #6366f1;
 
-  /* Court Surfaces */
+  /* Superfícies de Quadra */
   --sand-court: #d97706;
-  --tennis-court: #059669;
+  --tennis-court: #028090;
   --padel-court: #2563eb;
-  
-  /* Typography */
+
+  /* Tipografia */
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  
-  /* Status Colors */
+  --text-secondary: #a5b8c8;
+  --text-muted: #7b8fa3;
+
+  /* Status */
   --status-live: #ef4444;
   --status-live-glow: rgba(239, 68, 68, 0.4);
-  --status-free: #10b981;
-  --status-scheduled: #3b82f6;
+  --status-free: #00a896;
+  --status-scheduled: #38bdf8;
   --status-finished: #64748b;
 
-  /* Shadows & Glass */
+  /* Sombras & Raios */
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 18px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
   --shadow-glow: 0 0 25px var(--primary-glow);
   --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 28px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
 }
 
 * {
@@ -60,16 +70,32 @@
 
 body {
   font-family: var(--font-body);
+  background:
+    linear-gradient(180deg, rgba(8, 20, 36, 0.86) 0%, rgba(11, 25, 45, 0.92) 35%, rgba(5, 14, 26, 0.96) 100%),
+    url('/db-logo.jpg') center top / cover no-repeat fixed;
   background-color: var(--bg-darker);
   color: var(--text-primary);
   min-height: 100vh;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  background-image: 
-    radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
-    radial-gradient(circle at 85% 85%, rgba(6, 182, 212, 0.08) 0%, transparent 45%);
-  background-attachment: fixed;
   overflow-x: hidden;
+}
+
+/* Marca d'água fixa ao fundo de todas as telas */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url('/db-logo.jpg') center 30% / 520px no-repeat;
+  opacity: 0.08;
+  filter: drop-shadow(0 0 60px rgba(255, 183, 3, 0.45)) contrast(1.15) saturate(1.25);
+  pointer-events: none;
+  z-index: 0;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
 }
 
 /* Custom Scrollbar */
@@ -114,100 +140,144 @@ input, select, textarea {
   min-height: 100vh;
 }
 
-/* Navbar */
-.navbar {
+/* ==========================================================================
+   Barra de Topo (Topbar) — estilo Copa das Federações
+   ========================================================================== */
+.topbar {
+  background: linear-gradient(135deg, var(--ocean-dark) 0%, var(--ocean-mid) 60%, var(--ocean) 100%);
+  color: #fff;
+  padding: 0.55rem 1.25rem;
+  box-shadow: 0 4px 20px rgba(2, 128, 144, 0.25);
   position: sticky;
   top: 0;
-  z-index: 50;
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--border-color);
-  padding: 0.85rem 1.5rem;
+  z-index: 60;
+}
+
+.topbar-container {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .brand-section {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  cursor: pointer;
 }
 
-.brand-icon-box {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-.brand-title {
-  font-size: 1.25rem;
+.brand-titles h1 {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
   font-weight: 800;
-  background: linear-gradient(to right, #ffffff, #94a3b8);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.02em;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
+  color: #fff;
+  line-height: 1.15;
 }
 
+.brand-titles p {
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.brand-tag,
 .brand-badge {
   font-size: 0.65rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 9999px;
+  background: rgba(255, 183, 3, 0.2);
+  color: var(--gold);
+  border: 1px solid rgba(255, 183, 3, 0.4);
   font-weight: 700;
-  letter-spacing: 0.05em;
-  padding: 2px 8px;
-  border-radius: 12px;
-  background: rgba(16, 185, 129, 0.18);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.3);
   text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
-.nav-tabs {
-  display: flex;
-  align-items: center;
-  background: rgba(21, 31, 50, 0.8);
-  padding: 4px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-color);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.nav-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.nav-tab-btn {
+.topbar-actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
-  font-size: 0.875rem;
+  flex-wrap: wrap;
+}
+
+.btn-topbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+}
+.btn-topbar:hover { background: rgba(255, 255, 255, 0.2); }
+.btn-topbar.is-active { box-shadow: inset 0 -3px 0 currentColor; }
+.btn-topbar.tone-teal { background: rgba(0, 168, 150, 0.2); border-color: rgba(0, 168, 150, 0.45); color: #5eead4; }
+.btn-topbar.tone-gold { background: rgba(255, 183, 3, 0.2); border-color: rgba(255, 183, 3, 0.45); color: var(--gold); }
+.btn-topbar.tone-sky { background: rgba(14, 165, 233, 0.15); border-color: rgba(14, 165, 233, 0.4); color: #38bdf8; }
+
+/* ==========================================================================
+   Barra de Navegação Principal (abas claras com sublinhado turquesa)
+   ========================================================================== */
+.nav-bar {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  position: sticky;
+  top: 58px;
+  z-index: 55;
+}
+
+.nav-container {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0.25rem;
+  padding: 0 0.85rem;
+}
+.nav-container::-webkit-scrollbar { display: none; }
+
+.nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 1rem;
+  font-size: 0.85rem;
   font-weight: 600;
+  color: #64748b;
   background: transparent;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
   white-space: nowrap;
 }
 
-.nav-tab-btn:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.05);
+.nav-tab:hover {
+  color: var(--ocean);
+  background: var(--ocean-light);
 }
 
-.nav-tab-btn.active {
-  color: #fff;
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+.nav-tab.active {
+  color: var(--ocean);
+  border-bottom-color: var(--ocean);
+  background: linear-gradient(to top, rgba(2, 128, 144, 0.08), transparent);
 }
 
 .nav-badge-live {
@@ -220,17 +290,11 @@ input, select, textarea {
   animation: pulse 1.5s infinite;
 }
 
-.nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 /* Main Content Area */
 .main-content {
   flex: 1;
-  padding: 1.5rem;
-  max-width: 1400px;
+  padding: 1rem 1.25rem;
+  max-width: 1600px;
   width: 100%;
   margin: 0 auto;
 }
@@ -280,13 +344,13 @@ input, select, textarea {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: linear-gradient(135deg, #00a896 0%, #028090 100%);
   color: #fff;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 4px 14px rgba(0, 168, 150, 0.35);
 }
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.45);
+  box-shadow: 0 6px 20px rgba(0, 168, 150, 0.45);
 }
 
 .btn-accent {
@@ -348,7 +412,7 @@ input, select, textarea {
 }
 
 .stat-box {
-  background: rgba(21, 31, 50, 0.7);
+  background: rgba(13, 31, 45, 0.7);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 1.25rem;
@@ -460,15 +524,15 @@ input, select, textarea {
 }
 
 .status-pill-free {
-  background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.4);
+  background: rgba(0, 168, 150, 0.15);
+  color: #00a896;
+  border: 1px solid rgba(0, 168, 150, 0.4);
 }
 
 .status-pill-paused {
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(255, 183, 3, 0.15);
+  color: #ffb703;
+  border: 1px solid rgba(255, 183, 3, 0.4);
 }
 
 /* Quadra Visual (Field Representation) */
@@ -509,7 +573,7 @@ input, select, textarea {
   border-radius: 6px;
   font-size: 0.72rem;
   font-family: monospace;
-  color: #34d399;
+  color: #2dd4bf;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -607,9 +671,9 @@ input, select, textarea {
 }
 
 .set-score-box.active-set {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.4);
+  background: rgba(0, 168, 150, 0.2);
+  color: #2dd4bf;
+  border: 1px solid rgba(0, 168, 150, 0.4);
 }
 
 .current-points-box {
@@ -644,8 +708,8 @@ input, select, textarea {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: rgba(16, 185, 129, 0.1);
-  color: #10b981;
+  background: rgba(0, 168, 150, 0.1);
+  color: #00a896;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -709,7 +773,7 @@ input, select, textarea {
 }
 
 .bracket-card.match-finished {
-  border-color: rgba(16, 185, 129, 0.3);
+  border-color: rgba(0, 168, 150, 0.3);
 }
 
 .bracket-card.match-live {
@@ -740,9 +804,9 @@ input, select, textarea {
 }
 
 .bracket-team-slot.winner {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-  border-left: 3px solid #10b981;
+  background: rgba(0, 168, 150, 0.15);
+  color: #2dd4bf;
+  border-left: 3px solid #00a896;
 }
 
 .bracket-team-slot.loser {
@@ -897,7 +961,7 @@ input, select, textarea {
 
 .podium-points {
   font-size: 0.85rem;
-  color: #34d399;
+  color: #2dd4bf;
   font-weight: 700;
   margin-bottom: 0.75rem;
 }
@@ -1014,7 +1078,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 800;
-  color: #34d399;
+  color: #2dd4bf;
 }
 
 /* ==========================================================================
@@ -1035,7 +1099,7 @@ input, select, textarea {
 }
 
 .modal-content {
-  background: #111b2d;
+  background: #0d1f2d;
   border: 1px solid var(--border-highlight);
   border-radius: var(--radius-xl);
   width: 100%;
@@ -1110,7 +1174,7 @@ input, select, textarea {
 }
 
 .form-control {
-  background: rgba(15, 23, 42, 0.9);
+  background: rgba(11, 26, 40, 0.9);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   padding: 0.65rem 0.9rem;
@@ -1120,8 +1184,8 @@ input, select, textarea {
 }
 
 .form-control:focus {
-  border-color: #10b981;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+  border-color: #00a896;
+  box-shadow: 0 0 0 2px rgba(0, 168, 150, 0.2);
 }
 
 .form-grid-2 {
@@ -1148,13 +1212,10 @@ input, select, textarea {
 
 /* Responsive tweaks */
 @media (max-width: 900px) {
-  .navbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .nav-tabs {
-    order: 2;
-    justify-content: flex-start;
+  .topbar,
+  .nav-bar {
+    position: relative;
+    top: 0;
   }
   .courts-grid {
     grid-template-columns: 1fr;
@@ -1163,4 +1224,46 @@ input, select, textarea {
     transform: scale(0.9);
     margin: 1rem 0;
   }
+}
+
+/* ==========================================================================
+   Gerador de Nomes Exemplo
+   ========================================================================== */
+.btn-sample-names {
+  background: rgba(255, 183, 3, 0.16);
+  color: var(--gold);
+  border: 1px solid rgba(255, 183, 3, 0.45);
+}
+.btn-sample-names:hover:not(:disabled) {
+  background: rgba(255, 183, 3, 0.28);
+  transform: translateY(-1px);
+}
+.btn-sample-names:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.input-with-dice {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.input-with-dice .form-control {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-dice-input {
+  flex-shrink: 0;
+  width: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 183, 3, 0.14);
+  color: var(--gold);
+  border: 1px solid rgba(255, 183, 3, 0.4);
+}
+.btn-dice-input:hover {
+  background: rgba(255, 183, 3, 0.28);
 }

@@ -20,7 +20,7 @@ export const T4StandingsView = () => {
             color: '#000',
             fontWeight: 800,
             fontSize: '0.85rem',
-            boxShadow: '0 2px 8px rgba(245, 158, 11, 0.4)'
+            boxShadow: '0 2px 8px rgba(255, 183, 3, 0.4)'
           }}
         >
           1º
@@ -79,7 +79,7 @@ export const T4StandingsView = () => {
       {/* Header */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(16, 185, 129, 0.08) 100%)',
+          background: 'linear-gradient(135deg, rgba(255, 183, 3, 0.12) 0%, rgba(0, 168, 150, 0.08) 100%)',
           border: '1px solid var(--border-highlight)',
           borderRadius: '20px',
           padding: '1.5rem 1.75rem',
@@ -97,7 +97,7 @@ export const T4StandingsView = () => {
                 fontSize: '0.75rem',
                 fontWeight: 800,
                 textTransform: 'uppercase',
-                background: 'rgba(245, 158, 11, 0.2)',
+                background: 'rgba(255, 183, 3, 0.2)',
                 color: 'var(--accent-amber)',
                 padding: '4px 10px',
                 borderRadius: '6px',
@@ -175,7 +175,7 @@ export const T4StandingsView = () => {
                     key={team.id}
                     style={{
                       borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
-                      background: isLeader ? 'rgba(245, 158, 11, 0.04)' : 'transparent',
+                      background: isLeader ? 'rgba(255, 183, 3, 0.04)' : 'transparent',
                       transition: 'background 0.2s'
                     }}
                   >
@@ -277,13 +277,13 @@ export const T4StandingsView = () => {
                     <td style={{ padding: '14px 16px', textAlign: 'center' }}>
                       <span
                         style={{
-                          background: isLeader ? 'rgba(245, 158, 11, 0.2)' : 'rgba(255, 255, 255, 0.06)',
+                          background: isLeader ? 'rgba(255, 183, 3, 0.2)' : 'rgba(255, 255, 255, 0.06)',
                           color: isLeader ? 'var(--accent-amber)' : 'var(--text-primary)',
                           fontWeight: 900,
                           fontSize: '1rem',
                           padding: '4px 12px',
                           borderRadius: '10px',
-                          border: isLeader ? '1px solid rgba(245, 158, 11, 0.4)' : '1px solid var(--border-color)'
+                          border: isLeader ? '1px solid rgba(255, 183, 3, 0.4)' : '1px solid var(--border-color)'
                         }}
                       >
                         {row.points}

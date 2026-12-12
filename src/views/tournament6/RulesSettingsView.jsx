@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useTournament } from '../context/TournamentContext';
+import { useTournament } from '../../context/TournamentContext';
 import {
   Sliders,
   Award,
@@ -59,7 +59,7 @@ export const RulesSettingsView = () => {
       <div className="page-header">
         <div className="page-header-info">
           <h2>
-            <Sliders size={28} color="#10b981" />
+            <Sliders size={28} color="#00a896" />
             <span>Regras & Pontuação por Posição</span>
           </h2>
           <p>
@@ -69,7 +69,7 @@ export const RulesSettingsView = () => {
 
         <div className="page-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           {resetSuccess && (
-            <span style={{ color: '#34d399', fontWeight: 700, fontSize: '0.85rem' }}>
+            <span style={{ color: '#2dd4bf', fontWeight: 700, fontSize: '0.85rem' }}>
               ✓ Resultados zerados com sucesso!
             </span>
           )}
@@ -177,7 +177,7 @@ export const RulesSettingsView = () => {
               <div className="form-group" style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
                 <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>⚡ Bônus por Partida Vencida (Individual)</span>
-                  <span style={{ color: '#10b981', fontWeight: 800 }}>+{bonusPerMatchWin} pts</span>
+                  <span style={{ color: '#00a896', fontWeight: 800 }}>+{bonusPerMatchWin} pts</span>
                 </label>
                 <input
                   type="number"
@@ -220,7 +220,7 @@ export const RulesSettingsView = () => {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-card)', padding: '1rem 1.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
           <div>
             {savedSuccess && (
-              <span style={{ color: '#34d399', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem' }}>
+              <span style={{ color: '#2dd4bf', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem' }}>
                 <Check size={18} /> Pontuações e regras salvas com sucesso! Classificação recalculada.
               </span>
             )}

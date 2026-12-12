@@ -113,7 +113,7 @@ const T4LineupModalContent = ({ tie }) => {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: confirmed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+              background: confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(239, 68, 68, 0.15)',
               color: confirmed ? 'var(--primary)' : 'var(--accent-rose)',
               border: `1px solid ${confirmed ? 'var(--primary)' : 'rgba(239, 68, 68, 0.3)'}`,
               cursor: 'pointer'
@@ -262,7 +262,7 @@ const T4LineupModalContent = ({ tie }) => {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', background: 'rgba(16, 185, 129, 0.15)', color: 'var(--primary)', padding: '3px 8px', borderRadius: '6px' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', background: 'rgba(0, 168, 150, 0.15)', color: 'var(--primary)', padding: '3px 8px', borderRadius: '6px' }}>
                 {tie.round} • {tie.group}
               </span>
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Horário: {tie.startTime}</span>
@@ -295,7 +295,7 @@ const T4LineupModalContent = ({ tie }) => {
         </div>
 
         {/* Warning Alert */}
-        <div style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: '12px', padding: '10px 14px', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.82rem', color: 'var(--accent-amber)' }}>
+        <div style={{ background: 'rgba(255, 183, 3, 0.1)', border: '1px solid rgba(255, 183, 3, 0.25)', borderRadius: '12px', padding: '10px 14px', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.82rem', color: 'var(--accent-amber)' }}>
           <AlertCircle size={18} />
           <span>Regra Oficial: Todos os 4 atletas jogam. As duplas masculina e feminina utilizam ambos os atletas de cada gênero. A escalação define a dupla mista e os atletas de simples.</span>
         </div>
@@ -331,7 +331,7 @@ const T4LineupModalContent = ({ tie }) => {
               borderRadius: '10px',
               fontSize: '0.9rem',
               fontWeight: 700,
-              background: 'linear-gradient(135deg, var(--primary), #059669)',
+              background: 'linear-gradient(135deg, var(--primary), #028090)',
               color: '#fff',
               border: 'none',
               cursor: 'pointer',

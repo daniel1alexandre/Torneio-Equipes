@@ -192,7 +192,7 @@ export const T4BracketsView = () => {
                       key={tie.id}
                       style={{
                         background: 'var(--bg-card)',
-                        border: `1px solid ${isLive ? 'var(--status-live)' : isFinished ? 'rgba(16, 185, 129, 0.4)' : 'var(--border-color)'}`,
+                        border: `1px solid ${isLive ? 'var(--status-live)' : isFinished ? 'rgba(0, 168, 150, 0.4)' : 'var(--border-color)'}`,
                         borderRadius: '16px',
                         overflow: 'hidden',
                         boxShadow: isLive ? '0 6px 20px rgba(239, 68, 68, 0.2)' : 'var(--shadow-sm)'
@@ -226,7 +226,7 @@ export const T4BracketsView = () => {
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
-                          background: t1Winner ? 'rgba(16, 185, 129, 0.12)' : 'transparent',
+                          background: t1Winner ? 'rgba(0, 168, 150, 0.12)' : 'transparent',
                           borderLeft: `4px solid ${t1?.color || '#06b6d4'}`
                         }}
                       >
@@ -254,8 +254,8 @@ export const T4BracketsView = () => {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          background: t2Winner ? 'rgba(16, 185, 129, 0.12)' : 'transparent',
-                          borderLeft: `4px solid ${t2?.color || '#f59e0b'}`
+                          background: t2Winner ? 'rgba(0, 168, 150, 0.12)' : 'transparent',
+                          borderLeft: `4px solid ${t2?.color || '#ffb703'}`
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -294,7 +294,7 @@ export const T4BracketsView = () => {
                             fontSize: '0.72rem',
                             borderRadius: '6px',
                             fontWeight: 700,
-                            background: tie.lineupTeam1.confirmed && tie.lineupTeam2.confirmed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(6, 182, 212, 0.15)',
+                            background: tie.lineupTeam1.confirmed && tie.lineupTeam2.confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
                             color: tie.lineupTeam1.confirmed && tie.lineupTeam2.confirmed ? 'var(--primary)' : 'var(--accent-cyan)',
                             border: 'none',
                             cursor: (!tie.team1Id || !tie.team2Id) ? 'not-allowed' : 'pointer',

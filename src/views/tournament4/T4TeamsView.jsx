@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useTournament4 } from '../../context/Tournament4Context';
-import { Shield, Plus, Edit2, Trash2, Users, User, Phone, MapPin, X, CheckCircle } from 'lucide-react';
+import { Shield, Plus, Edit2, Trash2, Users, User, Phone, MapPin, X, CheckCircle, Dices } from 'lucide-react';
+import { SampleNamesButton, DiceInputButton } from '../../components/SampleNamesButton';
+import { generatePersonName, generateTeamIdentity } from '../../utils/sampleNames';
 
 export const T4TeamsView = () => {
-  const { teams, addTeam, updateTeam, deleteTeam } = useTournament4();
+  const { teams, addTeam, updateTeam, deleteTeam, generateSampleAthletesT4 } = useTournament4();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTeam, setEditingTeam] = useState(null);
@@ -27,6 +29,43 @@ export const T4TeamsView = () => {
   const [w1Nick, setW1Nick] = useState('');
   const [w2Name, setW2Name] = useState('');
   const [w2Nick, setW2Nick] = useState('');
+
+  // Preenche nome, sigla, cor, ícone, capitão e cidade com uma equipe de exemplo
+  const handleSuggestTeam = () => {
+    const sample = generateTeamIdentity(teams.map((t) => t.name).filter((n) => n !== editingTeam?.name));
+    setName(sample.name);
+    setShortName(sample.shortName);
+    setColor(sample.color);
+    setCaptain(sample.captain);
+    setContact(sample.contact);
+    setCity(sample.city);
+    setLogoText(sample.logoText);
+  };
+
+  // Preenche os 4 atletas do formulário (2 homens + 2 mulheres) com nomes de exemplo
+  const handleSuggestAthletes = () => {
+    const used = new Set(
+      teams.flatMap((t) => [...(t.athletes?.men || []), ...(t.athletes?.women || [])].map((a) => a.name))
+    );
+    const next = (gender) => {
+      const n = generatePersonName(gender, used);
+      used.add(n);
+      return n;
+    };
+    setM1Name(next('M'));
+    setM2Name(next('M'));
+    setW1Name(next('F'));
+    setW2Name(next('F'));
+  };
+
+  // Gera nomes para as vagas vazias; se todas já tiverem nome, pergunta se deve substituir
+  const handleGenerateNames = (teamIds) => {
+    const filled = generateSampleAthletesT4({ teamIds });
+    if (filled > 0) return filled;
+    const scope = teamIds ? 'desta equipe' : 'de TODAS as equipes';
+    if (!window.confirm(`Todos os atletas ${scope} já têm nome.\nDeseja substituir pelos nomes de exemplo?`)) return 0;
+    return generateSampleAthletesT4({ teamIds, overwrite: true });
+  };
 
   const handleOpenNew = () => {
     setEditingTeam(null);
@@ -127,7 +166,7 @@ export const T4TeamsView = () => {
       {/* Header */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(6, 182, 212, 0.08) 100%)',
+          background: 'linear-gradient(135deg, rgba(0, 168, 150, 0.12) 0%, rgba(6, 182, 212, 0.08) 100%)',
           border: '1px solid var(--border-highlight)',
           borderRadius: '20px',
           padding: '1.5rem 1.75rem',
@@ -145,7 +184,7 @@ export const T4TeamsView = () => {
                 fontSize: '0.75rem',
                 fontWeight: 800,
                 textTransform: 'uppercase',
-                background: 'rgba(16, 185, 129, 0.2)',
+                background: 'rgba(0, 168, 150, 0.2)',
                 color: 'var(--primary)',
                 padding: '4px 10px',
                 borderRadius: '6px',
@@ -163,6 +202,13 @@ export const T4TeamsView = () => {
           </p>
         </div>
 
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <SampleNamesButton
+          label="Gerar Nomes (todas as equipes)"
+          disabled={teams.length === 0}
+          onGenerate={() => handleGenerateNames()}
+          title="Gera nomes de exemplo para os 2 homens e 2 mulheres de todas as equipes"
+        />
         <button
           onClick={handleOpenNew}
           style={{
@@ -170,7 +216,7 @@ export const T4TeamsView = () => {
             borderRadius: '12px',
             fontSize: '0.9rem',
             fontWeight: 700,
-            background: 'linear-gradient(135deg, var(--primary), #059669)',
+            background: 'linear-gradient(135deg, var(--primary), #028090)',
             color: '#fff',
             border: 'none',
             display: 'flex',
@@ -183,6 +229,7 @@ export const T4TeamsView = () => {
           <Plus size={18} />
           Cadastrar Nova Equipe (4 Atletas)
         </button>
+        </div>
       </div>
 
       {/* Teams Grid */}
@@ -244,6 +291,12 @@ export const T4TeamsView = () => {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <SampleNamesButton
+                    small
+                    label="Nomes"
+                    onGenerate={() => handleGenerateNames([team.id])}
+                    title={`Gerar nomes de exemplo para os 4 atletas de ${team.name}`}
+                  />
                   <button
                     onClick={() => handleOpenEdit(team)}
                     style={{
@@ -387,14 +440,17 @@ export const T4TeamsView = () => {
                   <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
                     Nome da Equipe:
                   </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ex: Predadores da Areia"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    style={{ width: '100%', padding: '10px', fontSize: '0.9rem', background: '#0f172a', color: '#fff', border: '1px solid var(--border-color)', borderRadius: '8px' }}
-                  />
+                  <div className="input-with-dice">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ex: Predadores da Areia"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      style={{ flex: 1, minWidth: 0, padding: '10px', fontSize: '0.9rem', background: '#0f172a', color: '#fff', border: '1px solid var(--border-color)', borderRadius: '8px' }}
+                    />
+                    <DiceInputButton onClick={handleSuggestTeam} title="Gerar equipe exemplo (nome, sigla, cor, ícone, capitão e cidade)" />
+                  </div>
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
@@ -460,6 +516,12 @@ export const T4TeamsView = () => {
 
               {/* Athletes Section */}
               <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1rem', marginTop: '0.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
+                  <button type="button" className="btn btn-sample-names btn-sm" onClick={handleSuggestAthletes}>
+                    <Dices size={13} />
+                    <span>Gerar 4 atletas exemplo (2H + 2M)</span>
+                  </button>
+                </div>
                 <h4 style={{ fontSize: '0.95rem', color: 'var(--accent-cyan)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <User size={16} /> 2 Atletas Masculinos (Obrigatórios)
                 </h4>
@@ -543,7 +605,7 @@ export const T4TeamsView = () => {
                     borderRadius: '8px',
                     fontSize: '0.88rem',
                     fontWeight: 700,
-                    background: 'linear-gradient(135deg, var(--primary), #059669)',
+                    background: 'linear-gradient(135deg, var(--primary), #028090)',
                     color: '#fff',
                     border: 'none',
                     cursor: 'pointer',

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useTournament } from '../context/TournamentContext';
+import { useTournament } from '../../context/TournamentContext';
 import { X, Calendar, MapPin, Check } from 'lucide-react';
 
 const CourtAssignModalContent = () => {
@@ -56,7 +56,7 @@ const CourtAssignModalContent = () => {
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>
-            <MapPin size={20} color="#10b981" />
+            <MapPin size={20} color="#00a896" />
             <span>Escalar Jogo para Quadra</span>
           </h3>
           <button className="modal-close-btn" onClick={() => setAssignCourtData(null)}>
@@ -129,8 +129,8 @@ const CourtAssignModalContent = () => {
                       style={{
                         padding: '0.75rem',
                         borderRadius: 'var(--radius-sm)',
-                        background: isSelected ? 'rgba(16, 185, 129, 0.15)' : 'rgba(0,0,0,0.3)',
-                        border: isSelected ? '1px solid #10b981' : '1px solid var(--border-color)',
+                        background: isSelected ? 'rgba(0, 168, 150, 0.15)' : 'rgba(0,0,0,0.3)',
+                        border: isSelected ? '1px solid #00a896' : '1px solid var(--border-color)',
                         cursor: 'pointer',
                         transition: 'all 0.15s'
                       }}

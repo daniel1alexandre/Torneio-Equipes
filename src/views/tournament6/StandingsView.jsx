@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useTournament } from '../context/TournamentContext';
+import { useTournament } from '../../context/TournamentContext';
 import {
   Award,
   Trophy,
@@ -55,7 +55,7 @@ export const StandingsView = () => {
       <div className="page-header">
         <div className="page-header-info">
           <h2>
-            <Award size={28} color="#f59e0b" />
+            <Award size={28} color="#ffb703" />
             <span>Classificação do Torneio</span>
           </h2>
           <p>
@@ -64,7 +64,7 @@ export const StandingsView = () => {
         </div>
 
         <div className="page-header-actions">
-          <div style={{ background: 'rgba(21, 31, 50, 0.8)', padding: '4px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', display: 'flex', gap: '4px' }}>
+          <div style={{ background: 'rgba(13, 31, 45, 0.8)', padding: '4px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', display: 'flex', gap: '4px' }}>
             <button
               className={`btn btn-sm ${standingsMode === 'geral' ? 'btn-primary' : 'btn-secondary'}`}
               onClick={() => setStandingsMode('geral')}
@@ -418,11 +418,11 @@ export const StandingsView = () => {
                               </span>
                             </td>
                             <td style={{ textAlign: 'center', fontWeight: 600 }}>{row.matchesPlayed}</td>
-                            <td style={{ textAlign: 'center', fontWeight: 700, color: '#34d399' }}>{row.wins}</td>
+                            <td style={{ textAlign: 'center', fontWeight: 700, color: '#2dd4bf' }}>{row.wins}</td>
                             <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>{row.losses}</td>
                             <td style={{ textAlign: 'center' }}>{row.gamesWon}</td>
                             <td style={{ textAlign: 'center' }}>{row.gamesLost}</td>
-                            <td style={{ textAlign: 'center', fontWeight: 700, color: row.gameDiff > 0 ? '#34d399' : row.gameDiff < 0 ? '#ef4444' : 'var(--text-secondary)' }}>
+                            <td style={{ textAlign: 'center', fontWeight: 700, color: row.gameDiff > 0 ? '#2dd4bf' : row.gameDiff < 0 ? '#ef4444' : 'var(--text-secondary)' }}>
                               {row.gameDiff > 0 ? `+${row.gameDiff}` : row.gameDiff}
                             </td>
                             <td style={{ textAlign: 'right' }}>
@@ -511,7 +511,7 @@ export const StandingsView = () => {
                         style={{
                           padding: '1.25rem',
                           borderLeft: `4px solid ${accentColor}`,
-                          background: 'rgba(21, 31, 50, 0.75)',
+                          background: 'rgba(13, 31, 45, 0.75)',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: '0.85rem'
@@ -573,10 +573,10 @@ export const StandingsView = () => {
                               {team1?.logoText || '🛡️'}
                             </div>
                             <div style={{ minWidth: 0 }}>
-                              <div style={{ fontWeight: t1Won ? 800 : 600, color: t1Won ? '#34d399' : '#fff', fontSize: '0.92rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                              <div style={{ fontWeight: t1Won ? 800 : 600, color: t1Won ? '#2dd4bf' : '#fff', fontSize: '0.92rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
                                 <span>{t1Name}</span>
                                 {t1Won && (
-                                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#34d399', background: 'rgba(52, 211, 153, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
+                                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#2dd4bf', background: 'rgba(52, 211, 153, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
                                     {isFinal ? '🏆 CAMPEÃO' : isThird ? '🥉 3º LUGAR' : '✓ FINALISTA'}
                                   </span>
                                 )}
@@ -593,7 +593,7 @@ export const StandingsView = () => {
                               )}
                             </div>
                           </div>
-                          <div style={{ fontSize: '1.4rem', fontWeight: 800, color: t1Won ? '#34d399' : '#fff', minWidth: '40px', textAlign: 'right' }}>
+                          <div style={{ fontSize: '1.4rem', fontWeight: 800, color: t1Won ? '#2dd4bf' : '#fff', minWidth: '40px', textAlign: 'right' }}>
                             {isFinished || isLive ? (
                               <span>
                                 {g1}
@@ -637,10 +637,10 @@ export const StandingsView = () => {
                               {team2?.logoText || '🛡️'}
                             </div>
                             <div style={{ minWidth: 0 }}>
-                              <div style={{ fontWeight: t2Won ? 800 : 600, color: t2Won ? '#34d399' : '#fff', fontSize: '0.92rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                              <div style={{ fontWeight: t2Won ? 800 : 600, color: t2Won ? '#2dd4bf' : '#fff', fontSize: '0.92rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
                                 <span>{t2Name}</span>
                                 {t2Won && (
-                                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#34d399', background: 'rgba(52, 211, 153, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
+                                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#2dd4bf', background: 'rgba(52, 211, 153, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
                                     {isFinal ? '🏆 CAMPEÃO' : isThird ? '🥉 3º LUGAR' : '✓ FINALISTA'}
                                   </span>
                                 )}
@@ -657,7 +657,7 @@ export const StandingsView = () => {
                               )}
                             </div>
                           </div>
-                          <div style={{ fontSize: '1.4rem', fontWeight: 800, color: t2Won ? '#34d399' : '#fff', minWidth: '40px', textAlign: 'right' }}>
+                          <div style={{ fontSize: '1.4rem', fontWeight: 800, color: t2Won ? '#2dd4bf' : '#fff', minWidth: '40px', textAlign: 'right' }}>
                             {isFinished || isLive ? (
                               <span>
                                 {g2}
@@ -759,7 +759,7 @@ export const StandingsView = () => {
                           <div key={gName} className="glass-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>
                               <strong style={{ color: '#fff', fontSize: '1rem' }}>{gName}</strong>
-                              <span style={{ fontSize: '0.72rem', color: '#34d399', fontWeight: 700, background: 'rgba(52, 211, 153, 0.12)', padding: '2px 8px', borderRadius: '12px' }}>
+                              <span style={{ fontSize: '0.72rem', color: '#2dd4bf', fontWeight: 700, background: 'rgba(52, 211, 153, 0.12)', padding: '2px 8px', borderRadius: '12px' }}>
                                 2 classificados
                               </span>
                             </div>
@@ -779,7 +779,7 @@ export const StandingsView = () => {
                               <tbody>
                                 {gStandings.map((row, idx) => (
                                   <tr key={row.team.id}>
-                                    <td style={{ textAlign: 'center', fontWeight: 700, color: idx < 2 ? '#34d399' : 'var(--text-muted)' }}>
+                                    <td style={{ textAlign: 'center', fontWeight: 700, color: idx < 2 ? '#2dd4bf' : 'var(--text-muted)' }}>
                                       {idx + 1}º
                                     </td>
                                     <td>
@@ -789,7 +789,7 @@ export const StandingsView = () => {
                                       </div>
                                     </td>
                                     <td style={{ textAlign: 'center' }}>{row.matchesPlayed}</td>
-                                    <td style={{ textAlign: 'center', color: '#34d399' }}>{row.wins}</td>
+                                    <td style={{ textAlign: 'center', color: '#2dd4bf' }}>{row.wins}</td>
                                     <td style={{ textAlign: 'center' }}>{row.gameDiff > 0 ? `+${row.gameDiff}` : row.gameDiff}</td>
                                     <td style={{ textAlign: 'right', fontWeight: 800, color: '#facc15' }}>{row.points}</td>
                                   </tr>
@@ -829,11 +829,11 @@ export const StandingsView = () => {
                                         }}
                                       >
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1, minWidth: 0 }}>
-                                          <span style={{ fontWeight: gm.winnerId === gm.team1Id ? 700 : 500, color: gm.winnerId === gm.team1Id ? '#34d399' : '#fff' }}>
+                                          <span style={{ fontWeight: gm.winnerId === gm.team1Id ? 700 : 500, color: gm.winnerId === gm.team1Id ? '#2dd4bf' : '#fff' }}>
                                             {t1?.name || gm.team1Label || gm.team1Placeholder || 'Equipe 1'}
                                           </span>
                                           <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>vs</span>
-                                          <span style={{ fontWeight: gm.winnerId === gm.team2Id ? 700 : 500, color: gm.winnerId === gm.team2Id ? '#34d399' : '#fff' }}>
+                                          <span style={{ fontWeight: gm.winnerId === gm.team2Id ? 700 : 500, color: gm.winnerId === gm.team2Id ? '#2dd4bf' : '#fff' }}>
                                             {t2?.name || gm.team2Label || gm.team2Placeholder || 'Equipe 2'}
                                           </span>
                                         </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useTournament } from '../context/TournamentContext';
+import { useTournament } from '../../context/TournamentContext';
 import {
   X,
   CheckCircle,
@@ -23,7 +23,7 @@ import {
   getGame3Eligibility,
   getAutoLineupGame3,
   validateTeamLineup
-} from '../utils/lineupRules6';
+} from '../../utils/lineupRules6';
 
 export const CoachLineupModal6 = () => {
   const { coachLineupMatch } = useTournament();
@@ -231,7 +231,7 @@ const CoachLineupModal6Content = ({ match }) => {
                   fontSize: '0.75rem',
                   fontWeight: 800,
                   textTransform: 'uppercase',
-                  background: 'rgba(16, 185, 129, 0.15)',
+                  background: 'rgba(0, 168, 150, 0.15)',
                   color: 'var(--primary)',
                   padding: '3px 8px',
                   borderRadius: '6px'
@@ -242,7 +242,7 @@ const CoachLineupModal6Content = ({ match }) => {
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                 {match.groupName ? `${match.groupName} • ` : ''}{match.phase}
               </span>
-              <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--accent-amber)', background: 'rgba(245, 158, 11, 0.15)', padding: '2px 8px', borderRadius: '4px' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--accent-amber)', background: 'rgba(255, 183, 3, 0.15)', padding: '2px 8px', borderRadius: '4px' }}>
                 Confronto em Melhor de 3 Jogos
               </span>
             </div>
@@ -276,7 +276,7 @@ const CoachLineupModal6Content = ({ match }) => {
         {/* Banner de Regras Oficiais do Torneio de 6 Atletas */}
         <div
           style={{
-            background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(16, 185, 129, 0.08) 100%)',
+            background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(0, 168, 150, 0.08) 100%)',
             border: '1px solid rgba(6, 182, 212, 0.3)',
             borderRadius: '14px',
             padding: '10px 14px',
@@ -411,7 +411,7 @@ const CoachLineupModal6Content = ({ match }) => {
               confirmed={t2Confirmed}
               setConfirmed={setT2Confirmed}
               categories={categories}
-              defaultColor="#f59e0b"
+              defaultColor="#ffb703"
             />
           </div>
 
@@ -439,7 +439,7 @@ const CoachLineupModal6Content = ({ match }) => {
               </div>
 
               <div style={{ background: 'rgba(255,255,255,0.02)', padding: '8px 12px', borderRadius: '10px' }}>
-                <strong style={{ color: team2?.color || '#f59e0b' }}>{team2?.name}:</strong>
+                <strong style={{ color: team2?.color || '#ffb703' }}>{team2?.name}:</strong>
                 <div style={{ marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                   <span><strong>1º Jogo:</strong> {t2G1P1 && t2G1P2 ? `${t2G1P1} & ${t2G1P2}` : <span style={{ color: 'var(--accent-rose)' }}>Pendente</span>}</span>
                   <span><strong>2º Jogo:</strong> {t2G2P1 && t2G2P2 ? `${t2G2P1} & ${t2G2P2}` : <span style={{ color: 'var(--accent-rose)' }}>Pendente</span>}</span>
@@ -475,7 +475,7 @@ const CoachLineupModal6Content = ({ match }) => {
                 borderRadius: '10px',
                 fontSize: '0.9rem',
                 fontWeight: 700,
-                background: 'linear-gradient(135deg, var(--primary), #059669)',
+                background: 'linear-gradient(135deg, var(--primary), #028090)',
                 color: '#fff',
                 border: 'none',
                 cursor: 'pointer',
@@ -606,7 +606,7 @@ const TeamGameLineupColumn = ({
             display: 'flex',
             alignItems: 'center',
             gap: '4px',
-            background: confirmed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+            background: confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(239, 68, 68, 0.15)',
             color: confirmed ? 'var(--primary)' : 'var(--accent-rose)',
             border: `1px solid ${confirmed ? 'var(--primary)' : 'rgba(239, 68, 68, 0.3)'}`,
             cursor: 'pointer'
@@ -644,7 +644,7 @@ const TeamGameLineupColumn = ({
 
       {/* Aviso específico para o 3º Jogo (Desempate) */}
       {activeGameTab === 'g3' && (
-        <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: '10px', padding: '8px 12px', fontSize: '0.75rem', color: 'var(--primary)' }}>
+        <div style={{ background: 'rgba(0, 168, 150, 0.12)', border: '1px solid rgba(0, 168, 150, 0.35)', borderRadius: '10px', padding: '8px 12px', fontSize: '0.75rem', color: 'var(--primary)' }}>
           🔒 <strong>Seleção Automática do 3º Jogo:</strong> Os dois atletas que não jogarem dois jogos já estão selecionados automaticamente para o 3º jogo de desempate ({activeP1 && activeP2 ? `${activeP1} & ${activeP2}` : 'definidos com base nos Jogos 1 e 2'}).
         </div>
       )}
@@ -730,7 +730,7 @@ const TeamGameLineupColumn = ({
                           {ath.name}
                         </strong>
                         {isAutoSelectedG3 && (
-                          <span style={{ fontSize: '0.65rem', background: 'rgba(16, 185, 129, 0.15)', color: 'var(--primary)', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
+                          <span style={{ fontSize: '0.65rem', background: 'rgba(0, 168, 150, 0.15)', color: 'var(--primary)', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
                             ✓ Auto Selecionado (3º Jogo)
                           </span>
                         )}

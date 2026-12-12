@@ -60,7 +60,7 @@ export const T4ScheduleView = () => {
       {/* Header */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(16, 185, 129, 0.08) 100%)',
+          background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(0, 168, 150, 0.08) 100%)',
           border: '1px solid var(--border-highlight)',
           borderRadius: '20px',
           padding: '1.5rem 1.75rem',
@@ -269,7 +269,7 @@ export const T4ScheduleView = () => {
                             }}
                           >
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem' }}>
-                              <span style={{ fontWeight: 800, color: 'var(--primary)', background: 'rgba(16, 185, 129, 0.15)', padding: '2px 7px', borderRadius: '5px' }}>
+                              <span style={{ fontWeight: 800, color: 'var(--primary)', background: 'rgba(0, 168, 150, 0.15)', padding: '2px 7px', borderRadius: '5px' }}>
                                 ⏰ {tie.startTime}
                               </span>
                               <span style={{ color: 'var(--accent-cyan)', fontWeight: 700, fontSize: '0.75rem' }}>
@@ -302,9 +302,9 @@ export const T4ScheduleView = () => {
                                     fontSize: '0.75rem',
                                     borderRadius: '8px',
                                     fontWeight: 700,
-                                    background: isLineupConfirmed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(6, 182, 212, 0.15)',
+                                    background: isLineupConfirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
                                     color: isLineupConfirmed ? 'var(--primary)' : 'var(--accent-cyan)',
-                                    border: `1px solid ${isLineupConfirmed ? 'rgba(16, 185, 129, 0.4)' : 'rgba(6, 182, 212, 0.4)'}`,
+                                    border: `1px solid ${isLineupConfirmed ? 'rgba(0, 168, 150, 0.4)' : 'rgba(6, 182, 212, 0.4)'}`,
                                     cursor: 'pointer',
                                     display: 'flex',
                                     alignItems: 'center',
@@ -325,7 +325,7 @@ export const T4ScheduleView = () => {
                                     fontSize: '0.75rem',
                                     borderRadius: '8px',
                                     fontWeight: 700,
-                                    background: 'linear-gradient(135deg, var(--primary), #059669)',
+                                    background: 'linear-gradient(135deg, var(--primary), #028090)',
                                     color: '#fff',
                                     border: 'none',
                                     cursor: 'pointer',
@@ -504,9 +504,9 @@ export const T4ScheduleView = () => {
                             fontSize: '0.75rem',
                             borderRadius: '8px',
                             fontWeight: 700,
-                            background: tie.lineupTeam1.confirmed && tie.lineupTeam2.confirmed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(6, 182, 212, 0.15)',
+                            background: tie.lineupTeam1.confirmed && tie.lineupTeam2.confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
                             color: tie.lineupTeam1.confirmed && tie.lineupTeam2.confirmed ? 'var(--primary)' : 'var(--accent-cyan)',
-                            border: `1px solid ${tie.lineupTeam1.confirmed && tie.lineupTeam2.confirmed ? 'rgba(16, 185, 129, 0.4)' : 'rgba(6, 182, 212, 0.4)'}`,
+                            border: `1px solid ${tie.lineupTeam1.confirmed && tie.lineupTeam2.confirmed ? 'rgba(0, 168, 150, 0.4)' : 'rgba(6, 182, 212, 0.4)'}`,
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',

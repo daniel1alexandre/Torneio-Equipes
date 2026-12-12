@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useTournament } from '../context/TournamentContext';
+import { useTournament } from '../../context/TournamentContext';
 import {
   GitFork,
   Tv,
@@ -93,12 +93,12 @@ export const BracketsView = () => {
 
         <div className="page-header-actions" style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
           {allRandomSuccess && (
-            <span style={{ color: '#34d399', fontWeight: 700, fontSize: '0.82rem' }}>
+            <span style={{ color: '#2dd4bf', fontWeight: 700, fontSize: '0.82rem' }}>
               ✓ Grupos gerados aleatoriamente em todas as categorias!
             </span>
           )}
           {catRandomSuccess && (
-            <span style={{ color: '#34d399', fontWeight: 700, fontSize: '0.82rem' }}>
+            <span style={{ color: '#2dd4bf', fontWeight: 700, fontSize: '0.82rem' }}>
               ✓ Grupos sorteados!
             </span>
           )}
@@ -108,8 +108,8 @@ export const BracketsView = () => {
             onClick={handleGenerateAll}
             title="Gera e sorteia os grupos de forma aleatória em todas as categorias a cada clique"
             style={{
-              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
+              background: 'linear-gradient(135deg, #00a896 0%, #028090 100%)',
+              boxShadow: '0 4px 14px rgba(0, 168, 150, 0.35)',
               fontWeight: 700,
               display: 'flex',
               alignItems: 'center',
@@ -135,7 +135,7 @@ export const BracketsView = () => {
           {currentCategory && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               {resetCatSuccess && (
-                <span style={{ color: '#34d399', fontWeight: 700, fontSize: '0.8rem' }}>
+                <span style={{ color: '#2dd4bf', fontWeight: 700, fontSize: '0.8rem' }}>
                   ✓ Zerado!
                 </span>
               )}
@@ -183,7 +183,7 @@ export const BracketsView = () => {
 
       {/* Alternador de Fases: Fase de Grupos vs Mata-Mata */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <div style={{ background: 'rgba(21, 31, 50, 0.8)', padding: '4px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', display: 'flex', gap: '4px' }}>
+        <div style={{ background: 'rgba(13, 31, 45, 0.8)', padding: '4px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', display: 'flex', gap: '4px' }}>
           <button
             className={`btn btn-sm ${activeStageView === 'grupos' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveStageView('grupos')}
@@ -230,10 +230,10 @@ export const BracketsView = () => {
                   <div key={gName} className="glass-card">
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
                       <h3 style={{ color: '#fff', fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#10b981' }} />
+                        <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#00a896' }} />
                         <span>{gName}</span>
                       </h3>
-                      <span style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 700, background: 'rgba(16, 185, 129, 0.15)', padding: '2px 8px', borderRadius: '12px', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                      <span style={{ fontSize: '0.75rem', color: '#2dd4bf', fontWeight: 700, background: 'rgba(0, 168, 150, 0.15)', padding: '2px 8px', borderRadius: '12px', border: '1px solid rgba(0, 168, 150, 0.3)' }}>
                         🟢 Classificam os 2 Primeiros
                       </span>
                     </div>
@@ -261,12 +261,12 @@ export const BracketsView = () => {
                               <tr
                                 key={row.team.id}
                                 style={{
-                                  background: isQualified ? 'rgba(16, 185, 129, 0.05)' : undefined
+                                  background: isQualified ? 'rgba(0, 168, 150, 0.05)' : undefined
                                 }}
                               >
                                 <td style={{ textAlign: 'center' }}>
                                   {isQualified ? (
-                                    <span style={{ background: '#10b981', color: '#fff', padding: '2px 6px', borderRadius: '50%', fontSize: '0.75rem', fontWeight: 800 }}>
+                                    <span style={{ background: '#00a896', color: '#fff', padding: '2px 6px', borderRadius: '50%', fontSize: '0.75rem', fontWeight: 800 }}>
                                       {idx + 1}º
                                     </span>
                                   ) : (
@@ -287,18 +287,18 @@ export const BracketsView = () => {
                                     />
                                     <strong style={{ color: '#fff' }}>{row.team.name}</strong>
                                     {isGroupFinished && isQualified && (
-                                      <span style={{ fontSize: '0.65rem', color: '#34d399', fontWeight: 700 }}>
+                                      <span style={{ fontSize: '0.65rem', color: '#2dd4bf', fontWeight: 700 }}>
                                         (CLASSIFICADO)
                                       </span>
                                     )}
                                   </div>
                                 </td>
                                 <td style={{ textAlign: 'center' }}>{row.matchesPlayed}</td>
-                                <td style={{ textAlign: 'center', fontWeight: 700, color: '#34d399' }}>{row.wins}</td>
+                                <td style={{ textAlign: 'center', fontWeight: 700, color: '#2dd4bf' }}>{row.wins}</td>
                                 <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>{row.losses}</td>
                                 <td style={{ textAlign: 'center' }}>{row.gamesWon}</td>
                                 <td style={{ textAlign: 'center' }}>{row.gamesLost}</td>
-                                <td style={{ textAlign: 'center', fontWeight: 700, color: row.gameDiff > 0 ? '#34d399' : row.gameDiff < 0 ? '#ef4444' : 'var(--text-secondary)' }}>
+                                <td style={{ textAlign: 'center', fontWeight: 700, color: row.gameDiff > 0 ? '#2dd4bf' : row.gameDiff < 0 ? '#ef4444' : 'var(--text-secondary)' }}>
                                   {row.gameDiff > 0 ? `+${row.gameDiff}` : row.gameDiff}
                                 </td>
                                 <td style={{ textAlign: 'right', fontWeight: 800, color: '#facc15' }}>
@@ -347,7 +347,7 @@ export const BracketsView = () => {
                                 </span>
                               )}
                               {isFinished && (
-                                <span style={{ color: '#10b981', fontWeight: 700 }}>
+                                <span style={{ color: '#00a896', fontWeight: 700 }}>
                                   ✓ Finalizado
                                 </span>
                               )}
@@ -362,11 +362,11 @@ export const BracketsView = () => {
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.85rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: t1?.color || '#3b82f6' }} />
-                                <strong style={{ color: isFinished && m.winnerId === m.team1Id ? '#34d399' : '#fff' }}>
+                                <strong style={{ color: isFinished && m.winnerId === m.team1Id ? '#2dd4bf' : '#fff' }}>
                                   {t1?.name || m.team1Label}
                                 </strong>
                               </div>
-                              <span style={{ fontWeight: 800, fontSize: '1rem', color: isFinished && m.winnerId === m.team1Id ? '#34d399' : '#fff' }}>
+                              <span style={{ fontWeight: 800, fontSize: '1rem', color: isFinished && m.winnerId === m.team1Id ? '#2dd4bf' : '#fff' }}>
                                 {g1}
                               </span>
                             </div>
@@ -375,11 +375,11 @@ export const BracketsView = () => {
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.85rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: t2?.color || '#ef4444' }} />
-                                <strong style={{ color: isFinished && m.winnerId === m.team2Id ? '#34d399' : '#fff' }}>
+                                <strong style={{ color: isFinished && m.winnerId === m.team2Id ? '#2dd4bf' : '#fff' }}>
                                   {t2?.name || m.team2Label}
                                 </strong>
                               </div>
-                              <span style={{ fontWeight: 800, fontSize: '1rem', color: isFinished && m.winnerId === m.team2Id ? '#34d399' : '#fff' }}>
+                              <span style={{ fontWeight: 800, fontSize: '1rem', color: isFinished && m.winnerId === m.team2Id ? '#2dd4bf' : '#fff' }}>
                                 {g2}
                               </span>
                             </div>
@@ -484,7 +484,7 @@ export const BracketsView = () => {
                                   </span>
                                 )}
                                 {isFinished && (
-                                  <span style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                                  <span style={{ color: '#00a896', display: 'flex', alignItems: 'center', gap: '3px' }}>
                                     <CheckCircle size={12} /> Encerrado
                                   </span>
                                 )}
@@ -548,7 +548,7 @@ export const BracketsView = () => {
                                     flex: 1,
                                     padding: '4px',
                                     fontSize: '0.72rem',
-                                    background: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(6, 182, 212, 0.15)',
+                                    background: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
                                     color: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'var(--primary)' : 'var(--accent-cyan)'
                                   }}
                                   onClick={() => setCoachLineupMatch(m)}

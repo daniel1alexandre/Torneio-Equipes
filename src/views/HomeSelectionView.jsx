@@ -36,8 +36,8 @@ export const HomeSelectionView = ({ onSelectMode }) => {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '8px',
-            background: 'rgba(16, 185, 129, 0.12)',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
+            background: 'rgba(0, 168, 150, 0.12)',
+            border: '1px solid rgba(0, 168, 150, 0.3)',
             padding: '6px 16px',
             borderRadius: '30px',
             fontSize: '0.82rem',
@@ -94,7 +94,7 @@ export const HomeSelectionView = ({ onSelectMode }) => {
         <div
           onClick={() => onSelectMode('tournament6')}
           style={{
-            background: 'linear-gradient(180deg, rgba(21, 31, 50, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%)',
+            background: 'linear-gradient(180deg, rgba(13, 31, 45, 0.9) 0%, rgba(11, 26, 40, 0.95) 100%)',
             border: '1px solid var(--border-color)',
             borderRadius: '24px',
             padding: '2rem',
@@ -110,7 +110,7 @@ export const HomeSelectionView = ({ onSelectMode }) => {
           onMouseEnter={(e) => {
             e.currentTarget.style.transform = 'translateY(-6px)';
             e.currentTarget.style.borderColor = 'var(--primary)';
-            e.currentTarget.style.boxShadow = '0 20px 40px rgba(16, 185, 129, 0.2)';
+            e.currentTarget.style.boxShadow = '0 20px 40px rgba(0, 168, 150, 0.2)';
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.transform = 'translateY(0)';
@@ -125,11 +125,11 @@ export const HomeSelectionView = ({ onSelectMode }) => {
                 fontSize: '0.72rem',
                 fontWeight: 800,
                 textTransform: 'uppercase',
-                background: 'rgba(16, 185, 129, 0.15)',
+                background: 'rgba(0, 168, 150, 0.15)',
                 color: 'var(--primary)',
                 padding: '4px 12px',
                 borderRadius: '20px',
-                border: '1px solid rgba(16, 185, 129, 0.3)'
+                border: '1px solid rgba(0, 168, 150, 0.3)'
               }}
             >
               Formato Clássico
@@ -140,7 +140,7 @@ export const HomeSelectionView = ({ onSelectMode }) => {
                 width: '42px',
                 height: '42px',
                 borderRadius: '12px',
-                background: 'rgba(16, 185, 129, 0.15)',
+                background: 'rgba(0, 168, 150, 0.15)',
                 color: 'var(--primary)',
                 display: 'flex',
                 alignItems: 'center',
@@ -189,7 +189,7 @@ export const HomeSelectionView = ({ onSelectMode }) => {
               borderRadius: '14px',
               fontSize: '1rem',
               fontWeight: 800,
-              background: 'linear-gradient(135deg, var(--primary), #059669)',
+              background: 'linear-gradient(135deg, var(--primary), #028090)',
               color: '#fff',
               border: 'none',
               display: 'flex',
@@ -209,7 +209,7 @@ export const HomeSelectionView = ({ onSelectMode }) => {
         <div
           onClick={() => onSelectMode('tournament4')}
           style={{
-            background: 'linear-gradient(180deg, rgba(21, 31, 50, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%)',
+            background: 'linear-gradient(180deg, rgba(13, 31, 45, 0.9) 0%, rgba(11, 26, 40, 0.95) 100%)',
             border: '2px solid rgba(6, 182, 212, 0.4)',
             borderRadius: '24px',
             padding: '2rem',

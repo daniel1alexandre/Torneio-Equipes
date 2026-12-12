@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useTournament } from '../context/TournamentContext';
+import { useTournament } from '../../context/TournamentContext';
 import {
   Shield,
   Plus,
@@ -17,6 +17,8 @@ import {
   Upload,
   Image as ImageIcon
 } from 'lucide-react';
+import { SampleNamesButton, DiceInputButton } from '../../components/SampleNamesButton';
+import { generatePersonName, generateTeamIdentity, pairGendersForCategory } from '../../utils/sampleNames';
 
 export const TeamsView = () => {
   const {
@@ -28,7 +30,8 @@ export const TeamsView = () => {
     deleteTeam,
     addAthlete,
     deleteAthlete,
-    generalStandings
+    generalStandings,
+    generateSampleAthletes
   } = useTournament();
 
   const [showModal, setShowModal] = useState(false);
@@ -103,6 +106,26 @@ export const TeamsView = () => {
     setEditingTeam(null);
   };
 
+  // Preenche o formulário de nova equipe com uma identidade de exemplo
+  const handleSuggestTeam = () => {
+    const sample = generateTeamIdentity(teams.map((t) => t.name));
+    setName(sample.name);
+    setColor(sample.color);
+    setCaptain(sample.captain);
+    setContact(sample.contact);
+    setCity(sample.city);
+    setLogoText(sample.logoText);
+  };
+
+  // Sugere o nome do próximo atleta da dupla conforme o gênero da categoria selecionada
+  const handleSuggestAthlete = () => {
+    if (!managedTeam) return;
+    const cat = categories.find((c) => c.id === selectedCatInModal);
+    const slot = athletes.filter((a) => a.teamId === managedTeam.id && a.categoryId === selectedCatInModal).length;
+    const genders = pairGendersForCategory(cat?.gender);
+    setNewAthName(generatePersonName(genders[slot % genders.length], athletes.map((a) => a.name)));
+  };
+
   const handleToggleInitialCategory = (catId) => {
     setSelectedInitialCatIds((prev) =>
       prev.includes(catId) ? prev.filter((id) => id !== catId) : [...prev, catId]
@@ -169,6 +192,12 @@ export const TeamsView = () => {
         </div>
 
         <div className="page-header-actions">
+          <SampleNamesButton
+            label="Gerar Nomes (todas as equipes)"
+            disabled={teams.length === 0 || categories.length === 0}
+            onGenerate={() => generateSampleAthletes()}
+            title="Cria uma dupla de exemplo para cada equipe em cada categoria (só nas vagas vazias)"
+          />
           <button className="btn btn-primary" onClick={() => setShowModal(true)}>
             <Plus size={16} />
             <span>Nova Equipe</span>
@@ -307,6 +336,15 @@ export const TeamsView = () => {
                   <span>Cadastrar Categorias & Atletas</span>
                 </button>
 
+                <SampleNamesButton
+                  small
+                  label="Gerar nomes exemplo desta equipe"
+                  style={{ width: '100%' }}
+                  disabled={categories.length === 0}
+                  onGenerate={() => generateSampleAthletes({ teamIds: [team.id] })}
+                  title={`Cria uma dupla de exemplo de ${team.name} em cada categoria (só nas vagas vazias)`}
+                />
+
                 {/* Elenco Rápido de Atletas */}
                 <div>
                   <div
@@ -365,14 +403,17 @@ export const TeamsView = () => {
               <div className="modal-body">
                 <div className="form-group">
                   <label>Nome Completo da Equipe *</label>
-                  <input
-                    type="text"
-                    required
-                    className="form-control"
-                    placeholder="Ex: Titãs do Beach Tennis Club"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
+                  <div className="input-with-dice">
+                    <input
+                      type="text"
+                      required
+                      className="form-control"
+                      placeholder="Ex: Titãs do Beach Tennis Club"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                    <DiceInputButton onClick={handleSuggestTeam} title="Gerar equipe exemplo (nome, cor, ícone, capitão e cidade)" />
+                  </div>
                 </div>
 
                 {/* Upload e Configuração da Logo da Equipe */}
@@ -604,17 +645,24 @@ export const TeamsView = () => {
 
                 <div className="form-group" style={{ marginBottom: '0.75rem' }}>
                   <label>Nome Completo do Atleta *</label>
-                  <input
-                    type="text"
-                    required
-                    className="form-control"
-                    placeholder="Ex: Carlos Eduardo Silveira"
-                    value={newAthName}
-                    onChange={(e) => setNewAthName(e.target.value)}
-                  />
+                  <div className="input-with-dice">
+                    <input
+                      type="text"
+                      required
+                      className="form-control"
+                      placeholder="Ex: Carlos Eduardo Silveira"
+                      value={newAthName}
+                      onChange={(e) => setNewAthName(e.target.value)}
+                    />
+                    <DiceInputButton onClick={handleSuggestAthlete} />
+                  </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>
+                  <SampleNamesButton
+                    label="Gerar dupla exemplo"
+                    onGenerate={() => generateSampleAthletes({ teamIds: [managedTeam.id], categoryIds: [selectedCatInModal] })}
+                  />
                   <button type="submit" className="btn btn-primary" style={{ height: '38px' }}>
                     <UserPlus size={15} />
                     <span>Adicionar Atleta</span>
@@ -823,7 +871,7 @@ export const TeamsView = () => {
                       onChange={(e) => setEditColor(e.target.value)}
                     />
                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      {['#06b6d4', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'].map((c) => (
+                      {['#06b6d4', '#3b82f6', '#00a896', '#ffb703', '#ef4444', '#8b5cf6', '#ec4899'].map((c) => (
                         <div
                           key={c}
                           onClick={() => setEditColor(c)}

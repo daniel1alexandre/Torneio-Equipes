@@ -4,16 +4,16 @@ import { Tournament4Provider, useTournament4 } from './context/Tournament4Contex
 import { Navbar } from './components/Navbar';
 
 // Views - Torneio 6 Atletas (Existentes)
-import { CourtsView } from './views/CourtsView';
-import { ScheduleView } from './views/ScheduleView';
-import { BracketsView } from './views/BracketsView';
-import { StandingsView } from './views/StandingsView';
-import { TeamsView } from './views/TeamsView';
-import { CategoriesView } from './views/CategoriesView';
-import { RulesSettingsView } from './views/RulesSettingsView';
-import { ScoreModal } from './components/ScoreModal';
-import { CourtAssignModal } from './components/CourtAssignModal';
-import { CoachLineupModal6 } from './components/CoachLineupModal6';
+import { CourtsView } from './views/tournament6/CourtsView';
+import { ScheduleView } from './views/tournament6/ScheduleView';
+import { BracketsView } from './views/tournament6/BracketsView';
+import { StandingsView } from './views/tournament6/StandingsView';
+import { TeamsView } from './views/tournament6/TeamsView';
+import { CategoriesView } from './views/tournament6/CategoriesView';
+import { RulesSettingsView } from './views/tournament6/RulesSettingsView';
+import { ScoreModal } from './components/tournament6/ScoreModal';
+import { CourtAssignModal } from './components/tournament6/CourtAssignModal';
+import { CoachLineupModal6 } from './components/tournament6/CoachLineupModal6';
 
 // Views - Torneio 4 Atletas (Novas)
 import { HomeSelectionView } from './views/HomeSelectionView';
