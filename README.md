@@ -48,16 +48,16 @@ Para testar ou demonstrar o sistema sem digitar dados reais (todos os nomes são
 
 | Onde | O que faz |
 | --- | --- |
-| **Categorias → "Gerar Nomes (todas as categorias)"** | Cria 3 atletas de exemplo por equipe em todas as categorias. |
-| **Categorias → "Gerar nomes"** (em cada card) | Cria os 3 atletas de cada equipe só naquela categoria. |
+| **Categorias → "Gerar Nomes (todas as categorias)"** | Cria os atletas de exemplo de cada equipe em todas as categorias. |
+| **Categorias → "Gerar nomes"** (em cada card) | Cria os atletas de cada equipe só naquela categoria. |
 | **Equipes → "Gerar Nomes (todas as equipes)"** | Igual ao anterior, a partir da tela de equipes. |
-| **Equipes → "Gerar nomes exemplo desta equipe"** | Cria os 3 atletas de uma equipe em todas as categorias. |
+| **Equipes → "Gerar nomes exemplo desta equipe"** | Cria os atletas de uma equipe em todas as categorias. |
 | **🎲 ao lado dos campos** | Sugere um nome de equipe completo (nome, cor, ícone, capitão, cidade) ou de atleta. |
 | **4 Atletas → "Nomes" / "Gerar Nomes (todas as equipes)"** | Gera os 2 homens + 2 mulheres das equipes (pede confirmação antes de substituir nomes existentes). |
 
 Regras do gerador:
-- Gera **3 atletas por equipe em cada categoria**, respeitando o gênero: **Masculina** → 3 homens, **Feminina** → 3 mulheres, **Mista** → homem, mulher, homem.
-- No formato 6 atletas **só completa as vagas que faltam até 3** — atletas já cadastrados contam e não são alterados.
+- Por equipe, respeitando o gênero da categoria: **Masculina** → 3 homens, **Feminina** → 3 mulheres, **Mista** → 1 homem + 1 mulher.
+- No formato 6 atletas **só completa as vagas que faltam** — atletas já cadastrados contam e não são alterados.
 - Evita nomes repetidos dentro do torneio.
 
 ---

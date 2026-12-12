@@ -196,7 +196,7 @@ export const TeamsView = () => {
             label="Gerar Nomes (todas as equipes)"
             disabled={teams.length === 0 || categories.length === 0}
             onGenerate={() => generateSampleAthletes()}
-            title="Cria 3 atletas de exemplo por equipe em cada categoria (só completa as vagas que faltam)"
+            title="Cria atletas de exemplo por equipe em cada categoria: 3 na Masculina/Feminina, 1 homem + 1 mulher na Mista (só completa as vagas que faltam)"
           />
           <button className="btn btn-primary" onClick={() => setShowModal(true)}>
             <Plus size={16} />
@@ -342,7 +342,7 @@ export const TeamsView = () => {
                   style={{ width: '100%' }}
                   disabled={categories.length === 0}
                   onGenerate={() => generateSampleAthletes({ teamIds: [team.id] })}
-                  title={`Cria 3 atletas de exemplo de ${team.name} em cada categoria (só completa as vagas que faltam)`}
+                  title={`Cria atletas de exemplo de ${team.name} em cada categoria: 3 na Masculina/Feminina, 1 homem + 1 mulher na Mista (só completa as vagas que faltam)`}
                 />
 
                 {/* Elenco Rápido de Atletas */}
@@ -660,7 +660,7 @@ export const TeamsView = () => {
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>
                   <SampleNamesButton
-                    label="Gerar 3 atletas exemplo"
+                    label="Gerar atletas exemplo"
                     onGenerate={() => generateSampleAthletes({ teamIds: [managedTeam.id], categoryIds: [selectedCatInModal] })}
                   />
                   <button type="submit" className="btn btn-primary" style={{ height: '38px' }}>

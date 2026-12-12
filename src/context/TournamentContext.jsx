@@ -316,7 +316,8 @@ export const TournamentProvider = ({ children }) => {
   };
 
   /**
-   * Gera nomes de exemplo (3 atletas) para cada equipe em cada categoria.
+   * Gera nomes de exemplo para cada equipe em cada categoria
+   * (3 atletas na Masculina/Feminina; 1 homem + 1 mulher na Mista).
    * Só completa as vagas que faltam — atletas já cadastrados são mantidos.
    * Respeita o gênero da categoria (Masculina, Feminina ou Mista).
    * @param {{ teamIds?: string[], categoryIds?: string[] }} filtro — vazio = todas

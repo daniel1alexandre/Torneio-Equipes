@@ -140,7 +140,7 @@ export const CategoriesView = () => {
             label="Gerar Nomes (todas as categorias)"
             onGenerate={() => generateSampleAthletes()}
             disabled={teams.length === 0 || categories.length === 0}
-            title="Cria 3 atletas de exemplo por equipe em todas as categorias (só completa as vagas que faltam)"
+            title="Cria atletas de exemplo por equipe em todas as categorias: 3 na Masculina/Feminina, 1 homem + 1 mulher na Mista (só completa as vagas que faltam)"
           />
 
           <button
@@ -217,7 +217,7 @@ export const CategoriesView = () => {
                   style={{ marginTop: '0.6rem' }}
                   disabled={teams.length === 0}
                   onGenerate={() => generateSampleAthletes({ categoryIds: [cat.id] })}
-                  title={`Cria 3 atletas de exemplo por equipe em ${cat.name} (só completa as vagas que faltam)`}
+                  title={`Cria atletas de exemplo por equipe em ${cat.name}: 3 na Masculina/Feminina, 1 homem + 1 mulher na Mista (só completa as vagas que faltam)`}
                 />
               </div>
 
