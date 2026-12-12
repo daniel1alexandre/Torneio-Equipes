@@ -12,7 +12,7 @@ import {
   createDefaultBestOf3Games,
   normalizeMatchBestOf3
 } from '../utils/lineupRules6';
-import { generatePersonName, pairGendersForCategory } from '../utils/sampleNames';
+import { generatePersonName, categoryAthleteGenders } from '../utils/sampleNames';
 
 
 const TournamentContext = createContext();
@@ -316,7 +316,7 @@ export const TournamentProvider = ({ children }) => {
   };
 
   /**
-   * Gera nomes de exemplo para as duplas (2 atletas) de cada equipe em cada categoria.
+   * Gera nomes de exemplo (3 atletas) para cada equipe em cada categoria.
    * Só completa as vagas que faltam — atletas já cadastrados são mantidos.
    * Respeita o gênero da categoria (Masculina, Feminina ou Mista).
    * @param {{ teamIds?: string[], categoryIds?: string[] }} filtro — vazio = todas
@@ -331,7 +331,7 @@ export const TournamentProvider = ({ children }) => {
     targetTeams.forEach((team) => {
       targetCats.forEach((cat) => {
         const existing = athletes.filter((a) => a.teamId === team.id && a.categoryId === cat.id);
-        const genders = pairGendersForCategory(cat.gender);
+        const genders = categoryAthleteGenders(cat.gender);
         for (let slot = existing.length; slot < genders.length; slot++) {
           const name = generatePersonName(genders[slot], usedNames);
           usedNames.add(name);

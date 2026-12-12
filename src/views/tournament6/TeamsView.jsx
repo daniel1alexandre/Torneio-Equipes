@@ -18,7 +18,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { SampleNamesButton, DiceInputButton } from '../../components/SampleNamesButton';
-import { generatePersonName, generateTeamIdentity, pairGendersForCategory } from '../../utils/sampleNames';
+import { generatePersonName, generateTeamIdentity, categoryAthleteGenders } from '../../utils/sampleNames';
 
 export const TeamsView = () => {
   const {
@@ -117,12 +117,12 @@ export const TeamsView = () => {
     setLogoText(sample.logoText);
   };
 
-  // Sugere o nome do próximo atleta da dupla conforme o gênero da categoria selecionada
+  // Sugere o nome do próximo atleta conforme o gênero da categoria selecionada
   const handleSuggestAthlete = () => {
     if (!managedTeam) return;
     const cat = categories.find((c) => c.id === selectedCatInModal);
     const slot = athletes.filter((a) => a.teamId === managedTeam.id && a.categoryId === selectedCatInModal).length;
-    const genders = pairGendersForCategory(cat?.gender);
+    const genders = categoryAthleteGenders(cat?.gender);
     setNewAthName(generatePersonName(genders[slot % genders.length], athletes.map((a) => a.name)));
   };
 
@@ -196,7 +196,7 @@ export const TeamsView = () => {
             label="Gerar Nomes (todas as equipes)"
             disabled={teams.length === 0 || categories.length === 0}
             onGenerate={() => generateSampleAthletes()}
-            title="Cria uma dupla de exemplo para cada equipe em cada categoria (só nas vagas vazias)"
+            title="Cria 3 atletas de exemplo por equipe em cada categoria (só completa as vagas que faltam)"
           />
           <button className="btn btn-primary" onClick={() => setShowModal(true)}>
             <Plus size={16} />
@@ -342,7 +342,7 @@ export const TeamsView = () => {
                   style={{ width: '100%' }}
                   disabled={categories.length === 0}
                   onGenerate={() => generateSampleAthletes({ teamIds: [team.id] })}
-                  title={`Cria uma dupla de exemplo de ${team.name} em cada categoria (só nas vagas vazias)`}
+                  title={`Cria 3 atletas de exemplo de ${team.name} em cada categoria (só completa as vagas que faltam)`}
                 />
 
                 {/* Elenco Rápido de Atletas */}
@@ -660,7 +660,7 @@ export const TeamsView = () => {
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>
                   <SampleNamesButton
-                    label="Gerar dupla exemplo"
+                    label="Gerar 3 atletas exemplo"
                     onGenerate={() => generateSampleAthletes({ teamIds: [managedTeam.id], categoryIds: [selectedCatInModal] })}
                   />
                   <button type="submit" className="btn btn-primary" style={{ height: '38px' }}>

@@ -61,15 +61,19 @@ export const generatePersonName = (gender = 'M', usedNames = []) => {
   return `${pick(firstList)} ${pick(SURNAMES)} ${pick(SURNAMES)}`;
 };
 
+/** Quantidade de atletas de exemplo gerados por equipe em cada categoria. */
+export const SAMPLE_ATHLETES_PER_CATEGORY = 3;
+
 /**
- * Gêneros dos atletas de uma dupla, conforme o gênero da categoria.
- * 'M' → 2 homens, 'F' → 2 mulheres, 'X' (mista) → 1 homem + 1 mulher.
+ * Gêneros dos atletas de exemplo de uma equipe numa categoria.
+ * 'M' → só homens, 'F' → só mulheres, 'X' (mista) → alterna homem e mulher (H, M, H...).
  */
-export const pairGendersForCategory = (categoryGender) => {
-  if (categoryGender === 'F') return ['F', 'F'];
-  if (categoryGender === 'X') return ['M', 'F'];
-  return ['M', 'M'];
-};
+export const categoryAthleteGenders = (categoryGender, count = SAMPLE_ATHLETES_PER_CATEGORY) =>
+  Array.from({ length: count }, (_, i) => {
+    if (categoryGender === 'F') return 'F';
+    if (categoryGender === 'X') return i % 2 === 0 ? 'M' : 'F';
+    return 'M';
+  });
 
 /** Nome vazio ou genérico ("Homem 1", "Mulher 2") = vaga ainda sem atleta real. */
 export const isPlaceholderAthleteName = (name) =>
