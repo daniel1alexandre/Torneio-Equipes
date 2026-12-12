@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "torneio-equipes",
+  "compatibility_date": "2026-12-08",
+  "observability": {
+    "enabled": true
+  },
+  // Site estático gerado pelo Vite (npm run build) servido pelo Cloudflare
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
