@@ -13,9 +13,18 @@ npm install
 npm run dev       # servidor de desenvolvimento (http://localhost:5173)
 npm run build     # build de produção em dist/
 npm run lint      # verificação com oxlint
+npm run deploy    # build + publicação manual no Cloudflare
 ```
 
 Os dados ficam salvos no `localStorage` do navegador.
+
+### 🌐 Site publicado
+
+**https://torneio-equipes.torneio-equipes.workers.dev**
+
+O repositório está ligado ao Cloudflare (Workers Builds): **cada push no `main` gera o build e publica o site automaticamente**. A configuração fica em `wrangler.jsonc`.
+
+Para publicar manualmente do seu computador use `npm run deploy` (requer `npx wrangler login` uma vez por computador).
 
 ---
 
