@@ -17,7 +17,8 @@ import { generatePersonName, categoryAthleteGenders } from '../utils/sampleNames
 
 const TournamentContext = createContext();
 
-const STORAGE_KEY = 'arenamaster_tournament_data_v2';
+// v3: torneio padrão com 6 equipes e 12 categorias (Masculino/Feminino/Mista A–D)
+const STORAGE_KEY = 'arenamaster_tournament_data_v3';
 
 export const TournamentProvider = ({ children }) => {
   // State
@@ -348,6 +349,16 @@ export const TournamentProvider = ({ children }) => {
 
     if (created.length > 0) setAthletes((prev) => [...prev, ...created]);
     return created.length;
+  };
+
+  /**
+   * Prepara um torneio novo: apaga todos os atletas e os jogos gerados,
+   * mantendo equipes, categorias, quadras e regras.
+   */
+  const clearAllAthletes = () => {
+    setAthletes([]);
+    setMatches([]);
+    setCourts((prev) => prev.map((c) => ({ ...c, status: 'livre', currentMatchId: null, startTime: null })));
   };
 
   const deleteAthlete = (id) => {
@@ -1753,6 +1764,7 @@ export const TournamentProvider = ({ children }) => {
         athletes,
         addAthlete,
         generateSampleAthletes,
+        clearAllAthletes,
         updateAthlete,
         deleteAthlete,
 

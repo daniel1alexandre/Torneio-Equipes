@@ -43,6 +43,15 @@ Para publicar manualmente do seu computador use `npm run deploy` (requer `npx wr
 - Escalação prévia obrigatória pelo capitão/técnico.
 - Confrontos & súmulas, quadras ao vivo e classificação geral.
 
+### 📋 Torneio Padrão (exemplo)
+Ao abrir o sistema pela primeira vez, o torneio de 6 atletas já vem preenchido:
+- **12 categorias:** Masculino A, B, C, D · Feminino A, B, C, D · Mista A, B, C, D.
+- **6 equipes**, todas inscritas em todas as categorias.
+- **Atletas:** 3 por equipe em cada categoria Masculina e Feminina; 1 homem + 1 mulher por equipe em cada Mista (192 nomes fictícios no total).
+- Os jogos são criados no menu **Chaveamento → Gerar Grupos**.
+
+**Para iniciar um torneio novo:** em **Categorias** ou **Equipes**, clique em **Limpar Nomes dos Atletas**. Isso apaga todos os atletas e os jogos gerados, mantendo as equipes e as categorias. Depois é só cadastrar os atletas reais (ou usar o gerador abaixo para testar).
+
 ### 🎲 Gerador de Nomes Exemplo
 Para testar ou demonstrar o sistema sem digitar dados reais (todos os nomes são fictícios):
 
@@ -58,6 +67,7 @@ Para testar ou demonstrar o sistema sem digitar dados reais (todos os nomes são
 Regras do gerador:
 - Por equipe, respeitando o gênero da categoria: **Masculina** → 3 homens, **Feminina** → 3 mulheres, **Mista** → 1 homem + 1 mulher.
 - No formato 6 atletas **só completa as vagas que faltam** — atletas já cadastrados contam e não são alterados.
+- **Limpar Nomes dos Atletas** (Categorias / Equipes) apaga todos os atletas e jogos, mantendo equipes e categorias — pede confirmação.
 - Evita nomes repetidos dentro do torneio.
 
 ---

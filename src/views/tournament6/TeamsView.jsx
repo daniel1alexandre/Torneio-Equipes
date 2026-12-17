@@ -17,7 +17,7 @@ import {
   Upload,
   Image as ImageIcon
 } from 'lucide-react';
-import { SampleNamesButton, DiceInputButton } from '../../components/SampleNamesButton';
+import { SampleNamesButton, DiceInputButton, ClearNamesButton } from '../../components/SampleNamesButton';
 import { generatePersonName, generateTeamIdentity, categoryAthleteGenders } from '../../utils/sampleNames';
 
 export const TeamsView = () => {
@@ -31,7 +31,8 @@ export const TeamsView = () => {
     addAthlete,
     deleteAthlete,
     generalStandings,
-    generateSampleAthletes
+    generateSampleAthletes,
+    clearAllAthletes
   } = useTournament();
 
   const [showModal, setShowModal] = useState(false);
@@ -198,6 +199,7 @@ export const TeamsView = () => {
             onGenerate={() => generateSampleAthletes()}
             title="Cria atletas de exemplo por equipe em cada categoria: 3 na Masculina/Feminina, 1 homem + 1 mulher na Mista (só completa as vagas que faltam)"
           />
+          <ClearNamesButton onClear={clearAllAthletes} athleteCount={athletes.length} />
           <button className="btn btn-primary" onClick={() => setShowModal(true)}>
             <Plus size={16} />
             <span>Nova Equipe</span>

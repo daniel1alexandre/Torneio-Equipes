@@ -12,7 +12,7 @@ import {
   ArrowRight,
   X
 } from 'lucide-react';
-import { SampleNamesButton, DiceInputButton } from '../../components/SampleNamesButton';
+import { SampleNamesButton, DiceInputButton, ClearNamesButton } from '../../components/SampleNamesButton';
 import { generatePersonName } from '../../utils/sampleNames';
 
 export const CategoriesView = () => {
@@ -24,7 +24,8 @@ export const CategoriesView = () => {
     deleteCategory,
     addAthlete,
     deleteAthlete,
-    generateSampleAthletes
+    generateSampleAthletes,
+    clearAllAthletes
   } = useTournament();
 
   // Sugere um nome de exemplo respeitando o gênero da categoria (na mista alterna H/M)
@@ -142,6 +143,8 @@ export const CategoriesView = () => {
             disabled={teams.length === 0 || categories.length === 0}
             title="Cria atletas de exemplo por equipe em todas as categorias: 3 na Masculina/Feminina, 1 homem + 1 mulher na Mista (só completa as vagas que faltam)"
           />
+
+          <ClearNamesButton onClear={clearAllAthletes} athleteCount={athletes.length} />
 
           <button
             className="btn btn-secondary"

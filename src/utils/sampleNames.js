@@ -1,19 +1,19 @@
 // Gerador de nomes de exemplo (atletas e equipes) para testes e demonstrações.
 // Todos os nomes são fictícios, montados aleatoriamente a partir das listas abaixo.
 
-const MALE_FIRST = [
+export const MALE_FIRST = [
   'Lucas', 'Pedro', 'Gabriel', 'Rafael', 'Bruno', 'Thiago', 'Marcelo', 'Vinicius', 'Felipe', 'Gustavo',
   'Rodrigo', 'Diego', 'André', 'Leonardo', 'Mateus', 'Eduardo', 'Caio', 'Henrique', 'Daniel', 'Fábio',
   'Ricardo', 'Renato', 'Igor', 'Murilo', 'Otávio', 'Samuel', 'Vitor', 'João', 'Arthur', 'Heitor'
 ];
 
-const FEMALE_FIRST = [
+export const FEMALE_FIRST = [
   'Fernanda', 'Juliana', 'Mariana', 'Beatriz', 'Camila', 'Larissa', 'Patrícia', 'Amanda', 'Carolina', 'Letícia',
   'Gabriela', 'Isabela', 'Natália', 'Bruna', 'Aline', 'Renata', 'Luana', 'Vanessa', 'Raquel', 'Bianca',
   'Helena', 'Laura', 'Manuela', 'Sofia', 'Valentina', 'Daniela', 'Priscila', 'Tatiane', 'Yasmin', 'Lívia'
 ];
 
-const SURNAMES = [
+export const SURNAMES = [
   'Silva', 'Santos', 'Oliveira', 'Souza', 'Costa', 'Pereira', 'Almeida', 'Ferreira', 'Rodrigues', 'Lima',
   'Carvalho', 'Gomes', 'Ribeiro', 'Martins', 'Rocha', 'Barbosa', 'Araújo', 'Moura', 'Cardoso', 'Teixeira',
   'Nogueira', 'Prado', 'Guedes', 'Siqueira', 'Dantas', 'Vilela', 'Neves', 'Ramos', 'Castro', 'Monteiro',
