@@ -74,12 +74,18 @@ const CoachLineupModal6Content = ({ match }) => {
   const initialT1G3 = parsePair(match.lineupGame3?.t1Players || g3FromMatch.team1Players);
   const initialT2G3 = parsePair(match.lineupGame3?.t2Players || g3FromMatch.team2Players);
 
+  // Sugestão inicial do 2º jogo: com só 2 atletas (Mista) a mesma dupla; com 3, revezamento com o 3º atleta
+  const defaultG2 = (list) =>
+    list.length === 2 ? [list[0].name, list[1].name] : list.length === 3 ? [list[2].name, list[0].name] : [list[2]?.name, list[3]?.name];
+  const t1DefG2 = defaultG2(t1CatAthletes);
+  const t2DefG2 = defaultG2(t2CatAthletes);
+
   // Estados dos Jogos para Equipe 1
   const [t1G1P1, setT1G1P1] = useState(initialT1G1[0] || t1CatAthletes[0]?.name || '');
   const [t1G1P2, setT1G1P2] = useState(initialT1G1[1] || t1CatAthletes[1]?.name || '');
 
-  const [t1G2P1, setT1G2P1] = useState(initialT1G2[0] || t1CatAthletes[2]?.name || '');
-  const [t1G2P2, setT1G2P2] = useState(initialT1G2[1] || t1CatAthletes[3]?.name || '');
+  const [t1G2P1, setT1G2P1] = useState(initialT1G2[0] || t1DefG2[0] || '');
+  const [t1G2P2, setT1G2P2] = useState(initialT1G2[1] || t1DefG2[1] || '');
 
   const [t1G3P1, setT1G3P1] = useState(initialT1G3[0] || t1CatAthletes[4]?.name || '');
   const [t1G3P2, setT1G3P2] = useState(initialT1G3[1] || t1CatAthletes[5]?.name || '');
@@ -88,8 +94,8 @@ const CoachLineupModal6Content = ({ match }) => {
   const [t2G1P1, setT2G1P1] = useState(initialT2G1[0] || t2CatAthletes[0]?.name || '');
   const [t2G1P2, setT2G1P2] = useState(initialT2G1[1] || t2CatAthletes[1]?.name || '');
 
-  const [t2G2P1, setT2G2P1] = useState(initialT2G2[0] || t2CatAthletes[2]?.name || '');
-  const [t2G2P2, setT2G2P2] = useState(initialT2G2[1] || t2CatAthletes[3]?.name || '');
+  const [t2G2P1, setT2G2P1] = useState(initialT2G2[0] || t2DefG2[0] || '');
+  const [t2G2P2, setT2G2P2] = useState(initialT2G2[1] || t2DefG2[1] || '');
 
   const [t2G3P1, setT2G3P1] = useState(initialT2G3[0] || t2CatAthletes[4]?.name || '');
   const [t2G3P2, setT2G3P2] = useState(initialT2G3[1] || t2CatAthletes[5]?.name || '');
@@ -121,7 +127,10 @@ const CoachLineupModal6Content = ({ match }) => {
   const [t2Confirmed, setT2Confirmed] = useState(!!match.lineupTeam2Confirmed);
 
   // Aba ativa: 'g1' | 'g2' | 'g3'
-  const [activeGameTab, setActiveGameTab] = useState('g1');
+  // Com a série 1x1 a janela já abre no 3º jogo (escalação do desempate)
+  const [activeGameTab, setActiveGameTab] = useState(
+    match.seriesScore?.winsT1 === 1 && match.seriesScore?.winsT2 === 1 ? 'g3' : 'g1'
+  );
 
   // Validação das regras da série para Equipe 1 e Equipe 2
   const isG3Required = match.seriesScore?.winsT1 === 1 && match.seriesScore?.winsT2 === 1;
@@ -131,7 +140,7 @@ const CoachLineupModal6Content = ({ match }) => {
     g1: { p1: t1G1P1, p2: t1G1P2 },
     g2: { p1: t1G2P1, p2: t1G2P2 },
     g3: { p1: t1G3P1, p2: t1G3P2 },
-    isGame3Active: isG3Required || !!(t1G3P1 && t1G3P2)
+    isGame3Active: isG3Required
   });
 
   const t2Validation = validateTeamLineup({
@@ -139,7 +148,7 @@ const CoachLineupModal6Content = ({ match }) => {
     g1: { p1: t2G1P1, p2: t2G1P2 },
     g2: { p1: t2G2P1, p2: t2G2P2 },
     g3: { p1: t2G3P1, p2: t2G3P2 },
-    isGame3Active: isG3Required || !!(t2G3P1 && t2G3P2)
+    isGame3Active: isG3Required
   });
 
   const handleSave = (e) => {
@@ -172,15 +181,21 @@ const CoachLineupModal6Content = ({ match }) => {
     const t1G2Str = `${t1G2P1} & ${t1G2P2}`;
     const t2G2Str = `${t2G2P1} & ${t2G2P2}`;
 
-    const t1G3Str = t1G3P1 && t1G3P2 ? `${t1G3P1} & ${t1G3P2}` : 'A definir se 1x1';
-    const t2G3Str = t2G3P1 && t2G3P2 ? `${t2G3P1} & ${t2G3P2}` : 'A definir se 1x1';
+    // O 3º jogo só é escalado quando a série está 1x1 (escalação antes de cada jogo)
+    if (isG3Required && (!t1G3P1 || !t1G3P2 || !t2G3P1 || !t2G3P2)) {
+      alert('Série empatada em 1x1: complete a escalação do 3º Jogo para as duas equipes.');
+      return;
+    }
+    const t1G3Str = isG3Required ? `${t1G3P1} & ${t1G3P2}` : 'A definir se 1x1';
+    const t2G3Str = isG3Required ? `${t2G3P1} & ${t2G3P2}` : 'A definir se 1x1';
 
     saveMatchLineup(match.id, {
       lineupGame1: { t1Players: t1G1Str, t2Players: t2G1Str },
       lineupGame2: { t1Players: t1G2Str, t2Players: t2G2Str },
       lineupGame3: { t1Players: t1G3Str, t2Players: t2G3Str },
-      lineupTeam1Confirmed: t1Confirmed,
-      lineupTeam2Confirmed: t2Confirmed
+      // Salvar com as regras validadas confirma a escalação das duas equipes
+      lineupTeam1Confirmed: true,
+      lineupTeam2Confirmed: true
     });
 
     setCoachLineupMatch(null);

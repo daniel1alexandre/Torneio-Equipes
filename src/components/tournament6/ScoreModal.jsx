@@ -13,6 +13,7 @@ import {
   RotateCw
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { isMatchLineupComplete, isGame3LineupComplete } from '../../utils/lineupRules6';
 
 const ScoreModalContent = () => {
   const {
@@ -22,10 +23,13 @@ const ScoreModalContent = () => {
     categories,
     updateMatchScore,
     updateSeriesGameScore,
-    finishMatch
+    finishMatch,
+    setCoachLineupMatch,
+    matches
   } = useTournament();
 
-  const match = scoreModalMatch;
+  // Sempre a versão atual do confronto (placar e escalação mudam com a janela aberta)
+  const match = matches.find((m) => m.id === scoreModalMatch?.id) || scoreModalMatch;
   const team1 = teams.find((t) => t.id === match?.team1Id);
   const team2 = teams.find((t) => t.id === match?.team2Id);
   const category = categories.find((c) => c.id === match?.categoryId);
@@ -205,6 +209,18 @@ const ScoreModalContent = () => {
   const currentPairNames = getActiveGamePlayers();
   const isSeriesOver = winsT1 >= 2 || winsT2 >= 2 || match.status === 'encerrada';
   const isGame3Dispensed = winsT1 === 2 || winsT2 === 2;
+
+  // Escalação obrigatória antes de cada jogo:
+  // 1º e 2º jogo escalados antes do confronto; 3º jogo escalado quando a série fica 1x1
+  const needsMainLineup = !isSeriesOver && !isMatchLineupComplete(match);
+  const needsGame3Lineup =
+    !isSeriesOver && !needsMainLineup && isBestOf3 && activeGameOrder === 3 && !isGame3Dispensed && !isGame3LineupComplete(match);
+  const lineupBlocked = needsMainLineup || needsGame3Lineup;
+  const hideScoring = (activeGameOrder === 3 && isGame3Dispensed) || lineupBlocked;
+  const openLineup = () => {
+    setScoreModalMatch(null);
+    setCoachLineupMatch(match);
+  };
 
   return (
     <div className="modal-overlay" onClick={() => setScoreModalMatch(null)}>
@@ -495,8 +511,36 @@ const ScoreModalContent = () => {
             </div>
           )}
 
+          {/* Bloqueio: escalação pendente */}
+          {lineupBlocked && (
+            <div
+              role="alert"
+              style={{
+                background: 'rgba(255, 183, 3, 0.1)',
+                border: '1px solid rgba(255, 183, 3, 0.4)',
+                borderRadius: '12px',
+                padding: '1rem',
+                textAlign: 'center'
+              }}
+            >
+              <AlertCircle size={26} color="var(--accent-amber)" style={{ margin: '0 auto 6px' }} />
+              <strong style={{ display: 'block', fontSize: '0.95rem', color: 'var(--accent-amber)' }}>
+                {needsGame3Lineup ? 'Escalação do 3º Jogo pendente' : 'Escalação do confronto pendente'}
+              </strong>
+              <p style={{ margin: '4px 0 12px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                {needsGame3Lineup
+                  ? 'A série está 1x1. As duas equipes precisam escalar a dupla do 3º jogo antes de lançar o placar.'
+                  : 'As duas equipes precisam escalar as duplas do 1º e do 2º jogo antes do confronto começar.'}
+              </p>
+              <button type="button" className="btn btn-primary" onClick={openLineup}>
+                <Layers size={16} />
+                Fazer escalação
+              </button>
+            </div>
+          )}
+
           {/* Placar em Games (Set Único até 6 Games) */}
-          {!(activeGameOrder === 3 && isGame3Dispensed) && (
+          {!hideScoring && (
             <div className="form-group" style={{ margin: 0 }}>
               <label style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
                 <span>
@@ -571,7 +615,7 @@ const ScoreModalContent = () => {
           )}
 
           {/* Tiebreak (Se 6x6 ou 7x6 ou pontos preenchidos) */}
-          {!(activeGameOrder === 3 && isGame3Dispensed) &&
+          {!hideScoring &&
             (isTiebreakActive || Number(tiebreakT1) > 0 || Number(tiebreakT2) > 0) && (
               <div
                 style={{
@@ -616,7 +660,7 @@ const ScoreModalContent = () => {
             )}
 
           {/* Seleção do Vencedor deste Jogo */}
-          {!(activeGameOrder === 3 && isGame3Dispensed) && (
+          {!hideScoring && (
             <div className="form-group" style={{ margin: 0 }}>
               <label style={{ color: 'var(--accent-amber)', fontSize: '0.82rem', marginBottom: '6px', display: 'block' }}>
                 Vencedor do {isBestOf3 ? `${activeGameOrder}º Jogo` : 'Confronto'}:
@@ -660,13 +704,13 @@ const ScoreModalContent = () => {
 
           {isBestOf3 ? (
             <>
-              {!(activeGameOrder === 3 && isGame3Dispensed) && (
+              {!hideScoring && (
                 <button className="btn btn-secondary" onClick={() => handleSaveActiveGame(false)}>
                   Salvar Parcial
                 </button>
               )}
 
-              {!(activeGameOrder === 3 && isGame3Dispensed) && (
+              {!hideScoring && (
                 <button className="btn btn-primary" onClick={() => handleSaveActiveGame(true)}>
                   <CheckCircle2 size={16} />
                   Concluir {activeGameOrder}º Jogo
@@ -684,7 +728,7 @@ const ScoreModalContent = () => {
                 </button>
               )}
             </>
-          ) : (
+          ) : lineupBlocked ? null : (
             <>
               <button className="btn btn-secondary" onClick={() => handleSaveActiveGame(false)}>
                 Atualizar Placar

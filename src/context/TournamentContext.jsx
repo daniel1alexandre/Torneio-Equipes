@@ -10,7 +10,8 @@ import {
 
 import {
   createDefaultBestOf3Games,
-  normalizeMatchBestOf3
+  normalizeMatchBestOf3,
+  isMatchLineupComplete
 } from '../utils/lineupRules6';
 import { generatePersonName, categoryAthleteGenders } from '../utils/sampleNames';
 
@@ -311,8 +312,40 @@ export const TournamentProvider = ({ children }) => {
   };
 
   const updateAthlete = (id, updatedFields) => {
+    const current = athletes.find((ath) => ath.id === id);
     setAthletes((prev) =>
       prev.map((ath) => (ath.id === id ? { ...ath, ...updatedFields } : ath))
+    );
+
+    // Nome alterado: atualiza também as escalações já feitas desta equipe nesta categoria
+    const oldName = current?.name?.trim();
+    const newName = updatedFields.name?.trim();
+    if (!current || !oldName || !newName || oldName === newName) return;
+    const escaped = oldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(^|: |& )${escaped}(?= &|$| \\|)`, 'g');
+    const rename = (str) => (typeof str === 'string' ? str.replace(re, `$1${newName}`) : str);
+    const renameSide = (m, side) => (m[`team${side}Id`] === current.teamId);
+    setMatches((prev) =>
+      prev.map((m) => {
+        if (m.categoryId !== current.categoryId) return m;
+        const s1 = renameSide(m, 1);
+        const s2 = renameSide(m, 2);
+        if (!s1 && !s2) return m;
+        const fixLineup = (l) => (l ? { ...l, t1Players: s1 ? rename(l.t1Players) : l.t1Players, t2Players: s2 ? rename(l.t2Players) : l.t2Players } : l);
+        return {
+          ...m,
+          team1Players: s1 ? rename(m.team1Players) : m.team1Players,
+          team2Players: s2 ? rename(m.team2Players) : m.team2Players,
+          lineupGame1: fixLineup(m.lineupGame1),
+          lineupGame2: fixLineup(m.lineupGame2),
+          lineupGame3: fixLineup(m.lineupGame3),
+          games: m.games?.map((g) => ({
+            ...g,
+            team1Players: s1 ? rename(g.team1Players) : g.team1Players,
+            team2Players: s2 ? rename(g.team2Players) : g.team2Players
+          }))
+        };
+      })
     );
   };
 
@@ -389,6 +422,15 @@ export const TournamentProvider = ({ children }) => {
 
   // Match Scheduling & Court Integration
   const assignMatchToCourt = (matchId, courtId, startTime) => {
+    // Regra: o confronto só começa depois da escalação dos 2 jogos pelas duas equipes
+    const target = matches.find((m) => m.id === matchId);
+    if (target && target.team1Id && target.team2Id && target.status !== 'encerrada' && !isMatchLineupComplete(target)) {
+      window.alert(
+        `Escalação pendente: ${target.team1Label || 'Equipe 1'} x ${target.team2Label || 'Equipe 2'}.\n\nAs duas equipes precisam escalar o 1º e o 2º jogo antes do confronto começar.`
+      );
+      setCoachLineupMatch(target);
+      return false;
+    }
     const now = new Date();
     const timeStr =
       startTime ||
@@ -1144,7 +1186,7 @@ export const TournamentProvider = ({ children }) => {
     setMatches((prev) => {
       const updated = [
         ...prev.filter((m) => m.categoryId !== catId),
-        ...newMatches
+        ...newMatches.map(normalizeMatchBestOf3)
       ];
       try {
         localStorage.setItem(`${STORAGE_KEY}_matches`, JSON.stringify(updated));
@@ -1159,7 +1201,7 @@ export const TournamentProvider = ({ children }) => {
     let allGenerated = [];
     categories.forEach((cat) => {
       const catMatches = buildBracketMatchesForCategory(cat.id);
-      allGenerated = [...allGenerated, ...catMatches];
+      allGenerated = [...allGenerated, ...catMatches.map(normalizeMatchBestOf3)];
     });
 
     if (allGenerated.length === 0) return;

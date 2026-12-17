@@ -5,7 +5,29 @@
  * 3. Os dois primeiros jogos devem ser definidos antes do primeiro jogo.
  * 4. Caso haja o 3º jogo (desempate se 1x1), os atletas que jogaram apenas um jogo
  *    devem fazer o 3º e último jogo do confronto (e não pode repetir formação anterior).
+ * 5. A escalação é obrigatória antes de cada jogo: nenhum placar é lançado sem ela.
+ * 6. Categorias com só 2 atletas por equipe (ex.: Mista = 1 homem + 1 mulher) não têm
+ *    como revezar: a mesma dupla joga todos os jogos do confronto.
  */
+
+// Escalação preenchida = "Atleta 1 & Atleta 2" (sem textos de "A definir")
+const isPairFilled = (str) => !!str && !/a definir/i.test(str) && str.includes('&');
+
+// Jogos 1 e 2 escalados e confirmados pelas duas equipes (obrigatório antes do 1º jogo)
+export const isMatchLineupComplete = (m) =>
+  !!(
+    m &&
+    m.lineupTeam1Confirmed &&
+    m.lineupTeam2Confirmed &&
+    isPairFilled(m.lineupGame1?.t1Players) &&
+    isPairFilled(m.lineupGame1?.t2Players) &&
+    isPairFilled(m.lineupGame2?.t1Players) &&
+    isPairFilled(m.lineupGame2?.t2Players)
+  );
+
+// Jogo 3 (desempate) escalado pelas duas equipes (obrigatório antes do 3º jogo)
+export const isGame3LineupComplete = (m) =>
+  !!(m && isPairFilled(m.lineupGame3?.t1Players) && isPairFilled(m.lineupGame3?.t2Players));
 
 // Normaliza o par de atletas independente da ordem (ex: 'Lucas' & 'Pedro' === 'Pedro' & 'Lucas')
 export const normalizePairKey = (player1, player2) => {
@@ -79,6 +101,11 @@ export const getAutoLineupGame3 = (allTeamAthletes = [], g1 = { p1: '', p2: '' }
     return { p1: '', p2: '' };
   }
 
+  // Só 2 atletas na categoria: a mesma dupla joga também o desempate
+  if (allTeamAthletes.length === 2) {
+    return { p1: allTeamAthletes[0].name, p2: allTeamAthletes[1].name };
+  }
+
   const participation = getAthleteParticipation(allTeamAthletes, g1, g2);
 
   // Atletas com menos de 2 jogos (jogaram 0 ou 1 jogo)
@@ -135,6 +162,8 @@ export const validateTeamLineup = ({
 }) => {
   const errors = [];
   const warnings = [];
+  // Com 3 ou mais atletas há revezamento; com só 2 (ex.: Mista) a mesma dupla joga todos os jogos
+  const canRotate = allTeamAthletes.length >= 3;
 
   // 1. Validação Jogo 1
   if (!g1.p1 || !g1.p2) {
@@ -151,7 +180,7 @@ export const validateTeamLineup = ({
   }
 
   // 3. Regra: Não repetir a mesma formação entre Jogo 1 e Jogo 2
-  if (g1.p1 && g1.p2 && g2.p1 && g2.p2) {
+  if (canRotate && g1.p1 && g1.p2 && g2.p1 && g2.p2) {
     if (isSameFormation(g1.p1, g1.p2, g2.p1, g2.p2)) {
       errors.push('Não é permitido repetir a mesma formação de dupla no Jogo 1 e Jogo 2! Revezamento obrigatório.');
     }
@@ -163,20 +192,20 @@ export const validateTeamLineup = ({
       errors.push('No 3º Jogo, selecione dois atletas diferentes para a dupla.');
     }
 
-    // Não pode repetir formação do Jogo 1 nem do Jogo 2
-    if (isSameFormation(g3.p1, g3.p2, g1.p1, g1.p2)) {
+    // Não pode repetir formação do Jogo 1 nem do Jogo 2 (exceto quando não há como revezar)
+    if (canRotate && isSameFormation(g3.p1, g3.p2, g1.p1, g1.p2)) {
       errors.push('A formação do 3º Jogo não pode ser idêntica à formação do 1º Jogo!');
     }
-    if (isSameFormation(g3.p1, g3.p2, g2.p1, g2.p2)) {
+    if (canRotate && isSameFormation(g3.p1, g3.p2, g2.p1, g2.p2)) {
       errors.push('A formação do 3º Jogo não pode ser idêntica à formação do 2º Jogo!');
     }
 
     // Checar se algum atleta do Jogo 3 já jogou 2 vezes
     const part = getAthleteParticipation(allTeamAthletes, g1, g2);
-    if ((part[g3.p1] || 0) >= 2) {
+    if (canRotate && (part[g3.p1] || 0) >= 2) {
       errors.push(`O atleta ${g3.p1} já disputou 2 jogos e não pode disputar o 3º jogo.`);
     }
-    if ((part[g3.p2] || 0) >= 2) {
+    if (canRotate && (part[g3.p2] || 0) >= 2) {
       errors.push(`O atleta ${g3.p2} já disputou 2 jogos e não pode disputar o 3º jogo.`);
     }
   }

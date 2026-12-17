@@ -52,6 +52,15 @@ Ao abrir o sistema pela primeira vez, o torneio de 6 atletas já vem preenchido:
 
 **Para iniciar um torneio novo:** em **Categorias** ou **Equipes**, clique em **Limpar Nomes dos Atletas**. Isso apaga todos os atletas e os jogos gerados, mantendo as equipes e as categorias. Depois é só cadastrar os atletas reais (ou usar o gerador abaixo para testar).
 
+### ✏️ Editar atletas por categoria
+No menu **Equipes**, clique numa categoria do card da equipe (ex.: `Mista B (2)`) para abrir os atletas daquela categoria. Clique no nome para editar — salva ao apertar **Enter** ou sair do campo (**Esc** desfaz). Se o atleta já estiver em alguma escalação, o nome é atualizado lá também.
+
+### 📋 Escalação obrigatória antes de cada jogo
+Cada confronto é uma série melhor de 3 jogos de duplas:
+- **Antes do confronto:** as duas equipes escalam as duplas do **1º e do 2º jogo** (botão **Escalar** no Chaveamento). Sem isso o placar fica bloqueado e o confronto não pode ser enviado à quadra.
+- **3º jogo (só se 1x1):** a escalação do desempate é feita quando a série empata; o placar do 3º jogo fica bloqueado até lá. O sistema já sugere os atletas que jogaram só uma vez.
+- Nas categorias com 2 atletas por equipe (Mista), a mesma dupla joga todos os jogos.
+
 ### 🎲 Gerador de Nomes Exemplo
 Para testar ou demonstrar o sistema sem digitar dados reais (todos os nomes são fictícios):
 

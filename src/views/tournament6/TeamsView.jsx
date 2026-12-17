@@ -30,6 +30,7 @@ export const TeamsView = () => {
     deleteTeam,
     addAthlete,
     deleteAthlete,
+    updateAthlete,
     generalStandings,
     generateSampleAthletes,
     clearAllAthletes
@@ -164,6 +165,13 @@ export const TeamsView = () => {
     if (categories.length > 0) {
       setSelectedCatInModal(categories[0].id);
     }
+  };
+
+  // Abre a janela da equipe já na categoria clicada (atletas editáveis)
+  const openTeamCategory = (team, catId) => {
+    setManagedTeam(team);
+    setSelectedCatInModal(catId || categories[0]?.id || '');
+    setNewAthName('');
   };
 
   const handleAddAthleteToTeamCategory = (e) => {
@@ -306,8 +314,11 @@ export const TeamsView = () => {
                       </span>
                     ) : (
                       teamCategories.map((c) => (
-                        <span
+                        <button
                           key={c.id}
+                          type="button"
+                          onClick={() => openTeamCategory(team, c.id)}
+                          title={`Ver e editar os atletas de ${team.name} em ${c.name}`}
                           style={{
                             background: 'rgba(6, 182, 212, 0.15)',
                             color: '#22d3ee',
@@ -315,11 +326,12 @@ export const TeamsView = () => {
                             borderRadius: '12px',
                             fontSize: '0.72rem',
                             fontWeight: 700,
-                            border: '1px solid rgba(6, 182, 212, 0.3)'
+                            border: '1px solid rgba(6, 182, 212, 0.3)',
+                            cursor: 'pointer'
                           }}
                         >
-                          {c.name}
-                        </span>
+                          {c.name} ({teamAthletes.filter((a) => a.categoryId === c.id).length})
+                        </button>
                       ))
                     )}
                   </div>
@@ -329,10 +341,7 @@ export const TeamsView = () => {
                 <button
                   className="btn btn-primary btn-sm"
                   style={{ width: '100%', marginTop: '0.25rem', gap: '6px' }}
-                  onClick={() => {
-                    setManagedTeam(team);
-                    setSelectedCatInModal(categories[0]?.id || '');
-                  }}
+                  onClick={() => openTeamCategory(team)}
                 >
                   <Layers size={14} />
                   <span>Cadastrar Categorias & Atletas</span>
@@ -612,7 +621,7 @@ export const TeamsView = () => {
                     {managedTeam.name}
                   </h3>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                    Inscrição de atletas por categoria selecionada
+                    Escolha a categoria para ver, editar ou cadastrar os atletas
                   </span>
                 </div>
               </div>
@@ -625,18 +634,31 @@ export const TeamsView = () => {
               {/* Selecionar Categoria para Cadastrar Atleta */}
               <div className="form-group">
                 <label>Selecione a Categoria</label>
-                <select
-                  className="form-control"
-                  style={{ fontWeight: 700 }}
-                  value={selectedCatInModal}
-                  onChange={(e) => setSelectedCatInModal(e.target.value)}
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
+                  {categories.map((c) => {
+                    const count = athletes.filter((a) => a.teamId === managedTeam.id && a.categoryId === c.id).length;
+                    const active = c.id === selectedCatInModal;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setSelectedCatInModal(c.id)}
+                        style={{
+                          padding: '4px 10px',
+                          borderRadius: '14px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          background: active ? 'var(--teal)' : 'rgba(6, 182, 212, 0.12)',
+                          color: active ? '#fff' : '#22d3ee',
+                          border: `1px solid ${active ? 'var(--teal)' : 'rgba(6, 182, 212, 0.3)'}`
+                        }}
+                      >
+                        {c.name} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Form de Cadastro do Atleta (Apenas Nome Completo) */}
@@ -676,6 +698,9 @@ export const TeamsView = () => {
               <div style={{ marginTop: '1.25rem' }}>
                 <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
                   Atletas inscritos em {categories.find((c) => c.id === selectedCatInModal)?.name}:
+                  <span style={{ textTransform: 'none', fontWeight: 400, marginLeft: '6px', color: 'var(--text-muted)' }}>
+                    clique no nome para editar
+                  </span>
                 </div>
 
                 {athletes.filter((a) => a.teamId === managedTeam.id && a.categoryId === selectedCatInModal).length === 0 ? (
@@ -683,34 +708,17 @@ export const TeamsView = () => {
                     Nenhum atleta inscrito nesta categoria ainda. Digite o nome completo acima para cadastrar.
                   </p>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '180px', overflowY: 'auto' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '260px', overflowY: 'auto' }}>
                     {athletes
                       .filter((a) => a.teamId === managedTeam.id && a.categoryId === selectedCatInModal)
-                      .map((ath) => (
-                        <div
+                      .map((ath, idx) => (
+                        <EditableAthleteRow
                           key={ath.id}
-                          style={{
-                            background: 'rgba(0,0,0,0.3)',
-                            padding: '0.5rem 0.75rem',
-                            borderRadius: 'var(--radius-sm)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            fontSize: '0.85rem'
-                          }}
-                        >
-                          <div>
-                            <strong style={{ color: '#fff' }}>{ath.name}</strong>
-                          </div>
-                          <button
-                            type="button"
-                            style={{ background: 'transparent', color: '#f87171', padding: '2px', border: 'none', cursor: 'pointer' }}
-                            onClick={() => deleteAthlete(ath.id)}
-                            title="Remover atleta"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
+                          athlete={ath}
+                          index={idx + 1}
+                          onSave={(newName) => updateAthlete(ath.id, { name: newName })}
+                          onDelete={() => deleteAthlete(ath.id)}
+                        />
                       ))}
                   </div>
                 )}
@@ -938,6 +946,71 @@ export const TeamsView = () => {
           </div>
         </div>
       )}
+    </div>
+  );
+};
+
+/** Linha de atleta com o nome editável: salva ao sair do campo ou ao apertar Enter (Esc desfaz). */
+const EditableAthleteRow = ({ athlete, index, onSave, onDelete }) => {
+  const [value, setValue] = useState(athlete.name);
+  const [saved, setSaved] = useState(false);
+
+  const commit = () => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setValue(athlete.name);
+      return;
+    }
+    if (trimmed !== athlete.name) {
+      onSave(trimmed);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 1800);
+    }
+  };
+
+  return (
+    <div
+      style={{
+        background: 'rgba(0,0,0,0.3)',
+        padding: '0.35rem 0.6rem',
+        borderRadius: 'var(--radius-sm)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        fontSize: '0.85rem'
+      }}
+    >
+      <span style={{ color: 'var(--text-muted)', fontWeight: 700, minWidth: '18px' }}>{index}.</span>
+      <input
+        type="text"
+        className="form-control"
+        aria-label={`Nome do atleta ${index}`}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            e.currentTarget.blur();
+          } else if (e.key === 'Escape') {
+            setValue(athlete.name);
+          }
+        }}
+        style={{ flex: 1, padding: '6px 10px', fontWeight: 600 }}
+      />
+      {saved ? (
+        <CheckCircle size={15} color="var(--teal)" aria-label="Nome salvo" />
+      ) : (
+        <Edit2 size={13} color="var(--text-muted)" />
+      )}
+      <button
+        type="button"
+        style={{ background: 'transparent', color: '#f87171', padding: '2px', border: 'none', cursor: 'pointer' }}
+        onClick={onDelete}
+        title="Remover atleta"
+      >
+        <Trash2 size={13} />
+      </button>
     </div>
   );
 };

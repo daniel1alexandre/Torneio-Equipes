@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTournament } from '../../context/TournamentContext';
+import { isMatchLineupComplete } from '../../utils/lineupRules6';
 import {
   GitFork,
   Tv,
@@ -386,6 +387,21 @@ export const BracketsView = () => {
 
                             {/* Ações */}
                             <div style={{ display: 'flex', gap: '6px', marginTop: '0.25rem' }}>
+                              <button
+                                className="btn btn-secondary btn-sm"
+                                style={{
+                                  flex: 1,
+                                  padding: '3px',
+                                  fontSize: '0.7rem',
+                                  background: isMatchLineupComplete(m) ? 'rgba(0, 168, 150, 0.15)' : 'rgba(255, 183, 3, 0.15)',
+                                  color: isMatchLineupComplete(m) ? 'var(--primary)' : 'var(--accent-amber)'
+                                }}
+                                onClick={() => setCoachLineupMatch(m)}
+                                title="Técnico: escalar as duplas do 1º e 2º jogo antes do confronto"
+                              >
+                                <UserCheck size={11} />
+                                <span>{isMatchLineupComplete(m) ? 'Escalação ✓' : 'Escalar'}</span>
+                              </button>
                               {!isFinished && (
                                 <button
                                   className="btn btn-secondary btn-sm"
@@ -548,15 +564,15 @@ export const BracketsView = () => {
                                     flex: 1,
                                     padding: '4px',
                                     fontSize: '0.72rem',
-                                    background: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
-                                    color: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'var(--primary)' : 'var(--accent-cyan)'
+                                    background: isMatchLineupComplete(m) ? 'rgba(0, 168, 150, 0.15)' : 'rgba(255, 183, 3, 0.15)',
+                                    color: isMatchLineupComplete(m) ? 'var(--primary)' : 'var(--accent-amber)'
                                   }}
                                   onClick={() => setCoachLineupMatch(m)}
                                   disabled={!m.team1Id || !m.team2Id}
-                                  title="Técnico: Escalar duplas antes do jogo"
+                                  title="Técnico: escalar as duplas do 1º e 2º jogo antes do confronto"
                                 >
                                   <UserCheck size={11} />
-                                  <span>Escalar</span>
+                                  <span>{isMatchLineupComplete(m) ? 'Escalação ✓' : 'Escalar'}</span>
                                 </button>
                                 {!isFinished && (
                                   <button
