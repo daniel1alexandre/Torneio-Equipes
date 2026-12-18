@@ -154,48 +154,43 @@ const CoachLineupModal6Content = ({ match }) => {
   const handleSave = (e) => {
     e.preventDefault();
 
-    // Regra estrita: Os dois primeiros jogos devem ser definidos antes do primeiro jogo
-    if (!t1G1P1 || !t1G1P2 || !t2G1P1 || !t2G1P2) {
-      alert('Atenção: A escalação do 1º Jogo deve ser preenchida para ambas as equipes.');
+    // Cada equipe confirma a sua escalação; só a equipe confirmada passa pelas regras
+    if (!t1Confirmed && !t2Confirmed) {
+      alert('Clique em "Confirmar escalação" na equipe que terminou a escalação (uma ou as duas) e salve.');
       return;
     }
 
-    if (!t1G2P1 || !t1G2P2 || !t2G2P1 || !t2G2P2) {
-      alert('Regra Oficial: Os dois primeiros jogos devem ser definidos antes do primeiro jogo. Complete a escalação do 2º Jogo para ambas as equipes.');
+    if (t1Confirmed && !t1Validation.isValid) {
+      alert(`${team1?.name || 'Equipe 1'}: ${t1Validation.errors[0]}`);
       return;
     }
 
-    if (!t1Validation.isValid) {
-      alert(`Equipe 1 (${team1?.name}): ${t1Validation.errors[0]}`);
+    if (t2Confirmed && !t2Validation.isValid) {
+      alert(`${team2?.name || 'Equipe 2'}: ${t2Validation.errors[0]}`);
       return;
     }
 
-    if (!t2Validation.isValid) {
-      alert(`Equipe 2 (${team2?.name}): ${t2Validation.errors[0]}`);
-      return;
-    }
+    const pair = (a, b) => (a && b ? `${a} & ${b}` : 'A definir');
+    const t1G1Str = pair(t1G1P1, t1G1P2);
+    const t2G1Str = pair(t2G1P1, t2G1P2);
 
-    const t1G1Str = `${t1G1P1} & ${t1G1P2}`;
-    const t2G1Str = `${t2G1P1} & ${t2G1P2}`;
-
-    const t1G2Str = `${t1G2P1} & ${t1G2P2}`;
-    const t2G2Str = `${t2G2P1} & ${t2G2P2}`;
+    const t1G2Str = pair(t1G2P1, t1G2P2);
+    const t2G2Str = pair(t2G2P1, t2G2P2);
 
     // O 3º jogo só é escalado quando a série está 1x1 (escalação antes de cada jogo)
-    if (isG3Required && (!t1G3P1 || !t1G3P2 || !t2G3P1 || !t2G3P2)) {
-      alert('Série empatada em 1x1: complete a escalação do 3º Jogo para as duas equipes.');
+    if (isG3Required && ((t1Confirmed && (!t1G3P1 || !t1G3P2)) || (t2Confirmed && (!t2G3P1 || !t2G3P2)))) {
+      alert('Série empatada em 1x1: complete a escalação do 3º Jogo da equipe confirmada.');
       return;
     }
-    const t1G3Str = isG3Required ? `${t1G3P1} & ${t1G3P2}` : 'A definir se 1x1';
-    const t2G3Str = isG3Required ? `${t2G3P1} & ${t2G3P2}` : 'A definir se 1x1';
+    const t1G3Str = isG3Required && t1Confirmed ? pair(t1G3P1, t1G3P2) : 'A definir se 1x1';
+    const t2G3Str = isG3Required && t2Confirmed ? pair(t2G3P1, t2G3P2) : 'A definir se 1x1';
 
     saveMatchLineup(match.id, {
       lineupGame1: { t1Players: t1G1Str, t2Players: t2G1Str },
       lineupGame2: { t1Players: t1G2Str, t2Players: t2G2Str },
       lineupGame3: { t1Players: t1G3Str, t2Players: t2G3Str },
-      // Salvar com as regras validadas confirma a escalação das duas equipes
-      lineupTeam1Confirmed: true,
-      lineupTeam2Confirmed: true
+      lineupTeam1Confirmed: t1Confirmed,
+      lineupTeam2Confirmed: t2Confirmed
     });
 
     setCoachLineupMatch(null);
@@ -554,7 +549,9 @@ const TeamGameLineupColumn = ({
   const { eligible, ineligible } = getGame3Eligibility(allTeamAthletes, { p1: g1.p1, p2: g1.p2 }, { p1: g2.p1, p2: g2.p2 });
 
   // Validação específica da aba ativa
+  // Com só 2 atletas (Mista) repetir a dupla é obrigatório, não é erro
   const isDuplicateFormationInG2 =
+    allTeamAthletes.length >= 3 &&
     activeGameTab === 'g2' &&
     g1.p1 &&
     g1.p2 &&
@@ -563,6 +560,7 @@ const TeamGameLineupColumn = ({
     isSameFormation(g1.p1, g1.p2, activeP1, activeP2);
 
   const isDuplicateFormationInG3 =
+    allTeamAthletes.length >= 3 &&
     activeGameTab === 'g3' &&
     activeP1 &&
     activeP2 &&
@@ -571,8 +569,8 @@ const TeamGameLineupColumn = ({
   return (
     <div
       style={{
-        background: 'rgba(255, 255, 255, 0.03)',
-        border: `1px solid ${confirmed ? 'var(--primary)' : 'var(--border-color)'}`,
+        background: confirmed ? 'rgba(0, 168, 150, 0.12)' : 'rgba(255, 255, 255, 0.03)',
+        border: `${confirmed ? '2px' : '1px'} solid ${confirmed ? '#2dd4bf' : 'var(--border-color)'}`,
         borderRadius: '18px',
         padding: '1.25rem',
         display: 'flex',
@@ -628,7 +626,7 @@ const TeamGameLineupColumn = ({
           }}
         >
           <CheckCircle size={13} />
-          {confirmed ? 'Confirmada' : 'Confirmar'}
+          {confirmed ? 'Escalada ✓' : 'Confirmar escalação'}
         </button>
       </div>
 

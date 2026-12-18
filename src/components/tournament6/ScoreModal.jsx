@@ -13,7 +13,7 @@ import {
   RotateCw
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { isMatchLineupComplete, isGame3LineupComplete } from '../../utils/lineupRules6';
+import { isMatchLineupComplete, isGame3LineupComplete, isTeamLineupComplete } from '../../utils/lineupRules6';
 
 const ScoreModalContent = () => {
   const {
@@ -530,7 +530,12 @@ const ScoreModalContent = () => {
               <p style={{ margin: '4px 0 12px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                 {needsGame3Lineup
                   ? 'A série está 1x1. As duas equipes precisam escalar a dupla do 3º jogo antes de lançar o placar.'
-                  : 'As duas equipes precisam escalar as duplas do 1º e do 2º jogo antes do confronto começar.'}
+                  : `As duas equipes precisam escalar as duplas do 1º e do 2º jogo antes do confronto começar. Falta: ${[
+                      !isTeamLineupComplete(match, 1) && (team1?.name || match.team1Label),
+                      !isTeamLineupComplete(match, 2) && (team2?.name || match.team2Label)
+                    ]
+                      .filter(Boolean)
+                      .join(' e ')}.`}
               </p>
               <button type="button" className="btn btn-primary" onClick={openLineup}>
                 <Layers size={16} />

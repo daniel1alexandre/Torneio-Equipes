@@ -60,6 +60,10 @@ Cada confronto é uma série melhor de 3 jogos de duplas:
 - **Antes do confronto:** as duas equipes escalam as duplas do **1º e do 2º jogo** (botão **Escalar** no Chaveamento). Sem isso o placar fica bloqueado e o confronto não pode ser enviado à quadra.
 - **3º jogo (só se 1x1):** a escalação do desempate é feita quando a série empata; o placar do 3º jogo fica bloqueado até lá. O sistema já sugere os atletas que jogaram só uma vez.
 - Nas categorias com 2 atletas por equipe (Mista), a mesma dupla joga todos os jogos.
+- Cada equipe confirma a própria escalação (**Confirmar escalação**). Nos cards dos jogos o nome da equipe fica **verde com ✓** quando ela já escalou e **amarelo com relógio** enquanto falta.
+
+### 🖼️ Logo da equipe
+Clique na logo do card da equipe (ou em **Editar**) para trocar a imagem ou o emoji. Fotos de qualquer tamanho são reduzidas automaticamente para caber no navegador.
 
 ### 🎲 Gerador de Nomes Exemplo
 Para testar ou demonstrar o sistema sem digitar dados reais (todos os nomes são fictícios):

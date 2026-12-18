@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTournament } from '../../context/TournamentContext';
+import { TeamLineupName } from '../../components/tournament6/TeamLineupName';
 import {
   Calendar,
   Clock,
@@ -461,11 +462,11 @@ export const ScheduleView = () => {
                                 </td>
                                 <td>
                                   <strong style={{ color: isFinished && m.winnerId === m.team1Id ? '#2dd4bf' : '#fff' }}>
-                                    {m.team1Label}
+                                    <TeamLineupName match={m} side={1} />
                                   </strong>
                                   <span style={{ color: 'var(--text-muted)', margin: '0 6px' }}>vs</span>
                                   <strong style={{ color: isFinished && m.winnerId === m.team2Id ? '#2dd4bf' : '#fff' }}>
-                                    {m.team2Label}
+                                    <TeamLineupName match={m} side={2} />
                                   </strong>
                                   <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
                                     {m.team1Players} x {m.team2Players}
@@ -690,7 +691,7 @@ export const ScheduleView = () => {
 
                               {/* Confronto */}
                               <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#fff', marginTop: '1px' }}>
-                                {m.team1Label} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>vs</span> {m.team2Label}
+                                <TeamLineupName match={m} side={1} /> <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>vs</span> <TeamLineupName match={m} side={2} />
                               </div>
                               <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
                                 {m.team1Players} x {m.team2Players}
@@ -895,7 +896,7 @@ export const ScheduleView = () => {
                           {cat?.name} • {m.phase}
                         </div>
                         <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#fff', marginTop: '2px' }}>
-                          {m.team1Label} vs {m.team2Label}
+                          <TeamLineupName match={m} side={1} /> vs <TeamLineupName match={m} side={2} />
                         </div>
                         <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                           {m.team1Players} x {m.team2Players}

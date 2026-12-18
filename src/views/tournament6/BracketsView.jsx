@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTournament } from '../../context/TournamentContext';
 import { isMatchLineupComplete } from '../../utils/lineupRules6';
+import { TeamLineupName } from '../../components/tournament6/TeamLineupName';
 import {
   GitFork,
   Tv,
@@ -364,7 +365,7 @@ export const BracketsView = () => {
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: t1?.color || '#3b82f6' }} />
                                 <strong style={{ color: isFinished && m.winnerId === m.team1Id ? '#2dd4bf' : '#fff' }}>
-                                  {t1?.name || m.team1Label}
+                                  <TeamLineupName match={m} side={1} name={t1?.name} />
                                 </strong>
                               </div>
                               <span style={{ fontWeight: 800, fontSize: '1rem', color: isFinished && m.winnerId === m.team1Id ? '#2dd4bf' : '#fff' }}>
@@ -377,7 +378,7 @@ export const BracketsView = () => {
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: t2?.color || '#ef4444' }} />
                                 <strong style={{ color: isFinished && m.winnerId === m.team2Id ? '#2dd4bf' : '#fff' }}>
-                                  {t2?.name || m.team2Label}
+                                  <TeamLineupName match={m} side={2} name={t2?.name} />
                                 </strong>
                               </div>
                               <span style={{ fontWeight: 800, fontSize: '1rem', color: isFinished && m.winnerId === m.team2Id ? '#2dd4bf' : '#fff' }}>
@@ -522,7 +523,7 @@ export const BracketsView = () => {
                                     }}
                                   />
                                   <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                    <div>{t1?.name || m.team1Label}</div>
+                                    <div><TeamLineupName match={m} side={1} name={t1?.name} /></div>
                                     <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
                                       {m.team1Players}
                                     </div>
@@ -547,7 +548,7 @@ export const BracketsView = () => {
                                     }}
                                   />
                                   <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                    <div>{t2?.name || m.team2Label}</div>
+                                    <div><TeamLineupName match={m} side={2} name={t2?.name} /></div>
                                     <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
                                       {m.team2Players}
                                     </div>

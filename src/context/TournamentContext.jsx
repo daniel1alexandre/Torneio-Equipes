@@ -230,7 +230,11 @@ export const TournamentProvider = ({ children }) => {
 
   // Persist
   useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_teams`, JSON.stringify(teams));
+    try {
+      localStorage.setItem(`${STORAGE_KEY}_teams`, JSON.stringify(teams));
+    } catch {
+      window.alert('Não foi possível salvar as equipes: o armazenamento do navegador está cheio. Use uma imagem de logo menor.');
+    }
   }, [teams]);
 
   useEffect(() => {

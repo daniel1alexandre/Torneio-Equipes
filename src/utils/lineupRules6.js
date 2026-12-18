@@ -13,6 +13,15 @@
 // Escalação preenchida = "Atleta 1 & Atleta 2" (sem textos de "A definir")
 const isPairFilled = (str) => !!str && !/a definir/i.test(str) && str.includes('&');
 
+// Uma equipe (side 1 ou 2) já confirmou a escalação do 1º e 2º jogo
+export const isTeamLineupComplete = (m, side) =>
+  !!(
+    m &&
+    m[`lineupTeam${side}Confirmed`] &&
+    isPairFilled(m.lineupGame1?.[`t${side}Players`]) &&
+    isPairFilled(m.lineupGame2?.[`t${side}Players`])
+  );
+
 // Jogos 1 e 2 escalados e confirmados pelas duas equipes (obrigatório antes do 1º jogo)
 export const isMatchLineupComplete = (m) =>
   !!(

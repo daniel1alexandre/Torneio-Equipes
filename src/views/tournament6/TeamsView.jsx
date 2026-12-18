@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { SampleNamesButton, DiceInputButton, ClearNamesButton } from '../../components/SampleNamesButton';
 import { generatePersonName, generateTeamIdentity, categoryAthleteGenders } from '../../utils/sampleNames';
+import { resizeImageFile } from '../../utils/imageResize';
 
 export const TeamsView = () => {
   const {
@@ -63,20 +64,12 @@ export const TeamsView = () => {
 
   const handleLogoFileChange = (e, isEdit = false) => {
     const file = e.target.files?.[0];
+    e.target.value = ''; // permite escolher a mesma imagem de novo
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      alert('A imagem deve ter no máximo 2MB.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (isEdit) {
-        setEditLogoUrl(event.target.result);
-      } else {
-        setLogoUrl(event.target.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    // Qualquer tamanho: a imagem é reduzida para caber no armazenamento do navegador
+    resizeImageFile(file)
+      .then((url) => (isEdit ? setEditLogoUrl(url) : setLogoUrl(url)))
+      .catch((err) => alert(err.message));
   };
 
   const handleOpenEditModal = (team) => {
@@ -247,7 +240,12 @@ export const TeamsView = () => {
                 <div className="team-card-header">
                   <div
                     className="team-avatar-lg"
-                    style={{ background: team.color || '#3b82f6', overflow: 'hidden' }}
+                    role="button"
+                    tabIndex={0}
+                    title="Clique para trocar a logo da equipe"
+                    onClick={() => handleOpenEditModal(team)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleOpenEditModal(team)}
+                    style={{ background: team.color || '#3b82f6', overflow: 'hidden', cursor: 'pointer' }}
                   >
                     {team.logoUrl ? (
                       <img
