@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTournament } from '../../context/TournamentContext';
+import { formatMatchDate } from '../../utils/scheduler6';
 import {
   LayoutGrid,
   Calendar,
@@ -644,7 +645,7 @@ export const CourtsView = () => {
                     {/* Ação rápida para lançar */}
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '4px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                       <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
-                        {match.startTime ? `Previsto: ${match.startTime}` : 'Aguardando'}
+                        {match.startTime ? `Previsto: ${[formatMatchDate(match.matchDate), match.startTime].filter(Boolean).join(' ')}` : 'Aguardando'}
                       </span>
                       <button
                         type="button"

@@ -1,25 +1,20 @@
 import React, { useState } from 'react';
 import { useTournament } from '../../context/TournamentContext';
 import { TeamLineupName } from '../../components/tournament6/TeamLineupName';
+import { CategoryScheduleConfig } from '../../components/tournament6/CategoryScheduleConfig';
+import { PrintGameOrder } from '../../components/tournament6/PrintGameOrder';
+import { compareMatchOrder, formatMatchDate, getCategorySchedule } from '../../utils/scheduler6';
 import {
   Calendar,
+  CalendarDays,
   Clock,
-  MapPin,
-  Play,
   CheckCircle,
-  Plus,
   Trash2,
   Tv,
-  ArrowRight,
   Printer,
-  Sparkles,
   Layers,
   Settings,
   ListOrdered,
-  LayoutGrid,
-  Move,
-  ArrowUp,
-  ArrowDown,
   Check,
   AlertCircle,
   RotateCcw,
@@ -30,23 +25,19 @@ export const ScheduleView = () => {
   const {
     courts,
     matches,
-    teams,
     categories,
     scheduleConfig,
     setScheduleConfig,
     applyCourtCount,
-    generateScheduleFromConfig,
     moveMatch,
-    scheduleMatchTime,
-    assignMatchToCourt,
     unassignMatchFromCourt,
     clearAllSchedule,
     setScoreModalMatch,
     setCoachLineupMatch
   } = useTournament();
 
-  // 3 Sub-abas da Programação: 'config' | 'lista_categoria' | 'cards_confrontos'
-  const [subTab, setSubTab] = useState('cards_confrontos');
+  // 3 Sub-abas da Programação: 'config' | 'config_programacao' | 'lista_categoria'
+  const [subTab, setSubTab] = useState('config_programacao');
 
   // Estado local para a sub-aba de Configuração
   const [formCourts, setFormCourts] = useState(scheduleConfig?.courtCount || courts.length || 4);
@@ -58,97 +49,54 @@ export const ScheduleView = () => {
   // Filtro para a sub-aba Lista por Categoria
   const [selectedCatFilter, setSelectedCatFilter] = useState('all');
 
-  // Filtros para a sub-aba Cards de Confrontos
-  const [cardsCatFilter, setCardsCatFilter] = useState('all');
-  const [pendingCatFilter, setPendingCatFilter] = useState('all');
-
-  // Drag and Drop state
-  const [draggedMatchId, setDraggedMatchId] = useState(null);
-
   // Modal para alocação manual de horário e quadra
   const [editingScheduleMatch, setEditingScheduleMatch] = useState(null);
   const [editCourtId, setEditCourtId] = useState(courts[0]?.id || '');
   const [editTime, setEditTime] = useState('09:00');
+  const [editDate, setEditDate] = useState('');
 
   // Cálculos matemáticos de capacidade para a sub-aba Configuração
   const [startH, startM] = formStartTime.split(':').map(Number);
   const [endH, endM] = formEndTime.split(':').map(Number);
   const totalAvailableMinutes = Math.max(0, (endH * 60 + endM) - (startH * 60 + startM));
   const gamesPerCourt = formDuration > 0 ? Math.floor(totalAvailableMinutes / formDuration) : 0;
-  const totalTournamentCapacity = gamesPerCourt * formCourts;
+  // Dias diferentes já escolhidos na Configuração de Programação
+  const tournamentDays = Math.max(
+    1,
+    new Set(
+      categories
+        .map((c) => getCategorySchedule(scheduleConfig, c.id))
+        .filter((s) => s.enabled)
+        .flatMap((s) => s.days.map((d) => d.date).filter(Boolean))
+    ).size
+  );
+  const totalTournamentCapacity = gamesPerCourt * formCourts * tournamentDays;
   const totalMatchesCount = matches.length;
 
   const handleSaveConfig = (e) => {
     e.preventDefault();
-    const newConfig = {
+    setScheduleConfig((prev) => ({
+      ...prev,
       courtCount: Number(formCourts),
       matchDuration: Number(formDuration),
       startTime: formStartTime,
       endTime: formEndTime
-    };
-    setScheduleConfig(newConfig);
-    generateScheduleFromConfig(newConfig);
+    }));
+    applyCourtCount(formCourts);
     setConfigSuccessMsg(true);
     setTimeout(() => setConfigSuccessMsg(false), 3500);
   };
 
-  // Drag and Drop Handlers
-  const handleDragStart = (e, matchId) => {
-    e.dataTransfer.setData('text/plain', matchId);
-    setDraggedMatchId(matchId);
-  };
-
-  const handleDragOver = (e) => {
-    e.preventDefault();
-  };
-
-  const handleDropOnCourt = (e, targetCourtId) => {
-    e.preventDefault();
-    const matchId = e.dataTransfer.getData('text/plain') || draggedMatchId;
-    if (!matchId || !targetCourtId) return;
-
-    // Determine appropriate time based on target court's existing matches
-    const courtMatches = matches.filter((m) => m.courtId === targetCourtId && m.status !== 'encerrada');
-    let targetTime = formStartTime || '08:00';
-    if (courtMatches.length > 0) {
-      const lastMatch = courtMatches[courtMatches.length - 1];
-      if (lastMatch.startTime) {
-        const [h, m] = lastMatch.startTime.split(':').map(Number);
-        const nextMin = h * 60 + m + Number(formDuration || 45);
-        const nh = String(Math.floor(nextMin / 60)).padStart(2, '0');
-        const nm = String(nextMin % 60).padStart(2, '0');
-        targetTime = `${nh}:${nm}`;
-      }
-    }
-
-    moveMatch(matchId, targetCourtId, targetTime);
-    setDraggedMatchId(null);
-  };
-
-  // Quick adjust time helper
-  const adjustMatchTime = (matchId, deltaMinutes) => {
-    const match = matches.find((m) => m.id === matchId);
-    if (!match || !match.startTime) return;
-
-    const [h, m] = match.startTime.split(':').map(Number);
-    const totalMin = Math.max(0, h * 60 + m + deltaMinutes);
-    const nh = String(Math.floor(totalMin / 60)).padStart(2, '0');
-    const nm = String(totalMin % 60).padStart(2, '0');
-    moveMatch(matchId, match.courtId, `${nh}:${nm}`);
-  };
+  // Na lista filtrada imprime só a categoria escolhida; nas outras abas, todas
+  const printCategoryId = subTab === 'lista_categoria' ? selectedCatFilter : 'all';
+  const printCategoryName = categories.find((c) => c.id === printCategoryId)?.name;
 
   const handleConfirmEditSchedule = (e) => {
     e.preventDefault();
     if (!editingScheduleMatch) return;
-    moveMatch(editingScheduleMatch.id, editCourtId, editTime);
+    moveMatch(editingScheduleMatch.id, editCourtId, editTime, editDate || null);
     setEditingScheduleMatch(null);
   };
-
-  // Filter unscheduled matches
-  const unscheduledMatches = matches.filter((m) => !m.courtId && m.status !== 'encerrada');
-  const filteredUnscheduledMatches = unscheduledMatches.filter(
-    (m) => pendingCatFilter === 'all' || m.categoryId === pendingCatFilter
-  );
 
   return (
     <div className="view-container">
@@ -160,14 +108,14 @@ export const ScheduleView = () => {
             <span>Programação Oficial do Torneio</span>
           </h2>
           <p>
-            Configure as quadras e horários da arena, consulte a lista de confrontos por categoria e organize os cards das partidas.
+            Configure as quadras, defina os dias e horários de cada categoria e consulte a ordem dos jogos.
           </p>
         </div>
 
         <div className="page-header-actions">
           <button className="btn btn-secondary" onClick={() => window.print()}>
             <Printer size={16} />
-            <span>Imprimir Ordem dos Jogos</span>
+            <span>Imprimir Ordem dos Jogos{printCategoryName ? ` (${printCategoryName})` : ''}</span>
           </button>
         </div>
       </div>
@@ -179,15 +127,15 @@ export const ScheduleView = () => {
           onClick={() => setSubTab('config')}
         >
           <Settings size={16} />
-          <span>1. Configuração (Quadras, Horários & Duração)</span>
+          <span>1. Quadras & Duração</span>
         </button>
 
         <button
-          className={`btn ${subTab === 'cards_confrontos' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setSubTab('cards_confrontos')}
+          className={`btn ${subTab === 'config_programacao' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setSubTab('config_programacao')}
         >
-          <LayoutGrid size={16} />
-          <span>2. Cards de Confrontos (Mover & Reordenar)</span>
+          <CalendarDays size={16} />
+          <span>2. Configuração de Programação</span>
         </button>
 
         <button
@@ -208,10 +156,10 @@ export const ScheduleView = () => {
           <div className="glass-card">
             <h3 style={{ color: '#fff', fontSize: '1.25rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Settings size={20} color="#06b6d4" />
-              <span>Parâmetros de Programação da Arena</span>
+              <span>Quadras e Duração dos Jogos</span>
             </h3>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
-              Informe os dados da arena para gerar a grade automática e distribuir todos os confrontos por quadra e horário.
+              Informe os dados da arena. Os dias e horários de cada categoria ficam na aba 2, onde a programação é gerada.
             </p>
 
             <form onSubmit={handleSaveConfig}>
@@ -254,7 +202,7 @@ export const ScheduleView = () => {
 
               <div className="form-grid-2" style={{ marginBottom: '1.5rem' }}>
                 <div className="form-group">
-                  <label>Horário de Início do Torneio</label>
+                  <label>Horário Padrão de Início</label>
                   <input
                     type="time"
                     required
@@ -268,7 +216,7 @@ export const ScheduleView = () => {
                 </div>
 
                 <div className="form-group">
-                  <label>Horário Previsto de Término</label>
+                  <label>Horário Padrão de Término</label>
                   <input
                     type="time"
                     required
@@ -285,22 +233,14 @@ export const ScheduleView = () => {
               {configSuccessMsg && (
                 <div style={{ background: 'rgba(0, 168, 150, 0.15)', border: '1px solid rgba(0, 168, 150, 0.4)', borderRadius: 'var(--radius-sm)', padding: '0.75rem', color: '#2dd4bf', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '1rem' }}>
                   <Check size={16} />
-                  <span>Configurações salvas e horários distribuídos com sucesso!</span>
+                  <span>Quadras e duração salvas! Agora gere a programação na aba 2.</span>
                 </div>
               )}
 
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <button type="submit" className="btn btn-primary">
-                  <Sparkles size={16} />
-                  <span>Salvar & Gerar Grade de Horários</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => applyCourtCount(formCourts)}
-                >
-                  <span>Apenas Atualizar Quadras ({formCourts})</span>
+                  <Check size={16} />
+                  <span>Salvar</span>
                 </button>
 
                 <button
@@ -325,17 +265,17 @@ export const ScheduleView = () => {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.65rem 0.85rem', background: 'rgba(0,0,0,0.3)', borderRadius: 'var(--radius-sm)' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Janela Total de Horário:</span>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Janela de Horário por Dia:</span>
                 <strong style={{ color: '#fff' }}>{Math.floor(totalAvailableMinutes / 60)}h {totalAvailableMinutes % 60}min</strong>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.65rem 0.85rem', background: 'rgba(0,0,0,0.3)', borderRadius: 'var(--radius-sm)' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Jogos por Quadra no Período:</span>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Jogos por Quadra por Dia:</span>
                 <strong style={{ color: '#2dd4bf' }}>{gamesPerCourt} partidas</strong>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.65rem 0.85rem', background: 'rgba(0,0,0,0.3)', borderRadius: 'var(--radius-sm)' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Capacidade Máxima Total:</span>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Capacidade Total ({tournamentDays} {tournamentDays === 1 ? 'dia' : 'dias'}):</span>
                 <strong style={{ color: '#22d3ee', fontSize: '1.05rem' }}>{totalTournamentCapacity} partidas</strong>
               </div>
 
@@ -361,7 +301,7 @@ export const ScheduleView = () => {
       )}
 
       {/* =========================================================================
-          SUB-ABA 2: LISTA POR CATEGORIA
+          SUB-ABA 3: LISTA POR CATEGORIA
           ========================================================================= */}
       {subTab === 'lista_categoria' && (
         <div>
@@ -396,7 +336,7 @@ export const ScheduleView = () => {
             .map((cat) => {
               const catMatches = matches
                 .filter((m) => m.categoryId === cat.id)
-                .sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
+                .sort(compareMatchOrder);
 
               return (
                 <div key={cat.id} className="glass-card" style={{ marginBottom: '1.75rem' }}>
@@ -412,7 +352,7 @@ export const ScheduleView = () => {
                     </div>
 
                     <span style={{ fontSize: '0.8rem', color: 'var(--accent-cyan)', fontWeight: 700 }}>
-                      {catMatches.length} partidas programadas
+                      {catMatches.filter((m) => m.startTime).length} de {catMatches.length} jogos com horário
                     </span>
                   </div>
 
@@ -425,7 +365,7 @@ export const ScheduleView = () => {
                       <table className="standings-table">
                         <thead>
                           <tr>
-                            <th style={{ width: '90px' }}>Horário</th>
+                            <th style={{ width: '120px' }}>Dia / Horário</th>
                             <th style={{ width: '130px' }}>Quadra</th>
                             <th>Fase / Grupo</th>
                             <th>Confronto (Equipe 1 x Equipe 2)</th>
@@ -447,6 +387,9 @@ export const ScheduleView = () => {
                                   <strong style={{ color: m.startTime ? '#2dd4bf' : 'var(--text-muted)', fontSize: '0.9rem' }}>
                                     {m.startTime ? `⏰ ${m.startTime}` : 'A definir'}
                                   </strong>
+                                  {m.matchDate && (
+                                    <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{formatMatchDate(m.matchDate)}</div>
+                                  )}
                                 </td>
                                 <td>
                                   {court ? (
@@ -514,10 +457,21 @@ export const ScheduleView = () => {
                                         setEditingScheduleMatch(m);
                                         setEditCourtId(m.courtId || courts[0]?.id || '');
                                         setEditTime(m.startTime || '09:00');
+                                        setEditDate(m.matchDate || getCategorySchedule(scheduleConfig, m.categoryId).days[0]?.date || '');
                                       }}
                                     >
                                       Mover
                                     </button>
+                                    {m.startTime && !isFinished && !isLive && (
+                                      <button
+                                        className="btn btn-secondary btn-sm"
+                                        style={{ padding: '3px 8px', fontSize: '0.72rem', color: '#f87171' }}
+                                        onClick={() => unassignMatchFromCourt(m.id)}
+                                        title="Tirar o horário e a quadra deste jogo"
+                                      >
+                                        <RotateCcw size={12} />
+                                      </button>
+                                    )}
                                     <button
                                       className="btn btn-primary btn-sm"
                                       style={{ padding: '3px 8px', fontSize: '0.72rem' }}
@@ -541,405 +495,12 @@ export const ScheduleView = () => {
       )}
 
       {/* =========================================================================
-          SUB-ABA 3: CARDS DE CONFRONTOS (MOVER & REORDENAR)
+          SUB-ABA 2: CONFIGURAÇÃO DE PROGRAMAÇÃO (CATEGORIAS, DIAS E HORÁRIOS)
           ========================================================================= */}
-      {subTab === 'cards_confrontos' && (
-        <div>
-          {/* Instruções Visuais */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1rem', background: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.3)', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#22d3ee' }}>
-              <Move size={16} />
-              <span>
-                <strong>Organização Interativa:</strong> Arraste e solte (Drag & Drop) qualquer card entre as quadras ou use os botões de <strong>▲ Adiantar</strong> e <strong>▼ Postergar</strong> nos cards para ajustar horários.
-              </span>
-            </div>
+      {subTab === 'config_programacao' && <CategoryScheduleConfig />}
 
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => generateScheduleFromConfig()}
-            >
-              <Sparkles size={14} color="#2dd4bf" />
-              <span>Auto-Distribuir Cards</span>
-            </button>
-          </div>
-
-          {/* Barra de Filtro de Categoria nos Cards */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem', flexWrap: 'wrap', background: 'rgba(0,0,0,0.25)', padding: '0.65rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-            <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Filtrar Quadras por Categoria:</span>
-            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className={`btn btn-sm ${cardsCatFilter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ fontSize: '0.75rem', padding: '3px 10px' }}
-                onClick={() => setCardsCatFilter('all')}
-              >
-                Todas as Categorias
-              </button>
-              {categories.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`btn btn-sm ${cardsCatFilter === c.id ? 'btn-primary' : 'btn-secondary'}`}
-                  style={{ fontSize: '0.75rem', padding: '3px 10px' }}
-                  onClick={() => setCardsCatFilter(c.id)}
-                >
-                  {c.name}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: '1.5rem', alignItems: 'flex-start' }}>
-            
-            {/* Colunas de Quadras com seus Cards */}
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(280px, 1fr))`, gap: '1.25rem' }}>
-              {courts.map((court) => {
-                const courtMatches = matches
-                  .filter((m) => m.courtId === court.id && (cardsCatFilter === 'all' || m.categoryId === cardsCatFilter))
-                  .sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
-
-                return (
-                  <div
-                    key={court.id}
-                    onDragOver={handleDragOver}
-                    onDrop={(e) => handleDropOnCourt(e, court.id)}
-                    style={{
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--border-color)',
-                      borderRadius: 'var(--radius-md)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      minHeight: '380px',
-                      boxShadow: 'var(--shadow-sm)'
-                    }}
-                  >
-                    {/* Header da Quadra */}
-                    <div style={{ background: 'rgba(0,0,0,0.35)', padding: '0.75rem 1rem', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div>
-                        <strong style={{ color: '#fff', fontSize: '0.95rem' }}>{court.name}</strong>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{court.surface}</div>
-                      </div>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--accent-cyan)', fontWeight: 700, background: 'rgba(6, 182, 212, 0.15)', padding: '2px 8px', borderRadius: '10px' }}>
-                        {courtMatches.length} jogos
-                      </span>
-                    </div>
-
-                    {/* Área de Cards Arrastáveis */}
-                    <div style={{ padding: '0.75rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                      {courtMatches.length === 0 ? (
-                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-muted)', border: '2px dashed var(--border-color)', borderRadius: 'var(--radius-sm)', fontSize: '0.82rem', gap: '10px' }}>
-                          <LayoutGrid size={22} style={{ opacity: 0.5, color: 'var(--accent-cyan)' }} />
-                          <span>Quadra livre para jogos</span>
-                          {filteredUnscheduledMatches.length > 0 && (
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              style={{
-                                fontSize: '0.75rem',
-                                padding: '5px 12px',
-                                color: 'var(--accent-cyan)',
-                                borderColor: 'rgba(6, 182, 212, 0.4)',
-                                background: 'rgba(6, 182, 212, 0.1)',
-                                fontWeight: 700,
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '5px'
-                              }}
-                              onClick={() => assignMatchToCourt(filteredUnscheduledMatches[0].id, court.id, '09:00')}
-                            >
-                              <Plus size={13} />
-                              <span>Alocar Próximo Jogo</span>
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        courtMatches.map((m) => {
-                          const cat = categories.find((c) => c.id === m.categoryId);
-                          const isLive = m.status === 'em_andamento';
-                          const isFinished = m.status === 'encerrada';
-                          const g1 = m.score?.gamesT1 ?? m.score?.set1?.[0] ?? 0;
-                          const g2 = m.score?.gamesT2 ?? m.score?.set1?.[1] ?? 0;
-                          const isLineupConfirmed = m.lineupTeam1Confirmed && m.lineupTeam2Confirmed;
-
-                          return (
-                            <div
-                              key={m.id}
-                              draggable
-                              onDragStart={(e) => handleDragStart(e, m.id)}
-                              style={{
-                                background: isLive ? 'rgba(239, 68, 68, 0.12)' : 'rgba(0,0,0,0.35)',
-                                border: isLive ? '1px solid #ef4444' : '1px solid var(--border-color)',
-                                borderRadius: '12px',
-                                padding: '0.85rem',
-                                cursor: 'grab',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '0.45rem',
-                                transition: 'all 0.15s',
-                                boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
-                              }}
-                            >
-                              {/* Header do Card */}
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem' }}>
-                                <span style={{ fontWeight: 800, color: '#2dd4bf', background: 'rgba(0, 168, 150, 0.15)', padding: '2px 7px', borderRadius: '5px' }}>
-                                  ⏰ {m.startTime || '--:--'}
-                                </span>
-                                <span style={{ color: 'var(--accent-cyan)', fontWeight: 700, fontSize: '0.75rem' }}>
-                                  {cat?.name}
-                                </span>
-                              </div>
-
-                              {/* Confronto */}
-                              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#fff', marginTop: '1px' }}>
-                                <TeamLineupName match={m} side={1} /> <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>vs</span> <TeamLineupName match={m} side={2} />
-                              </div>
-                              <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                                {m.team1Players} x {m.team2Players}
-                              </div>
-
-                              {/* Placar se houver */}
-                              {(isLive || isFinished) && (
-                                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#facc15', background: 'rgba(0,0,0,0.25)', padding: '3px 8px', borderRadius: '6px' }}>
-                                  {m.seriesScore
-                                    ? `Série: ${m.seriesScore.winsT1} x ${m.seriesScore.winsT2} (MD3) ${isFinished ? '• Finalizado' : '• Ao Vivo'}`
-                                    : `Placar: ${g1} x ${g2} ${isFinished ? '(Finalizado)' : '(Ao Vivo)'}`}
-                                </div>
-                              )}
-
-                              {/* AÇÕES DENTRO DO CARD DA QUADRA */}
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '0.35rem', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '0.55rem' }}>
-                                
-                                {/* Linha 1: Escalar Dupla e Lançar Placar */}
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                                  <button
-                                    type="button"
-                                    className="btn btn-sm"
-                                    style={{
-                                      padding: '6px 8px',
-                                      fontSize: '0.75rem',
-                                      fontWeight: 700,
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      gap: '5px',
-                                      borderRadius: '8px',
-                                      background: isLineupConfirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
-                                      color: isLineupConfirmed ? 'var(--primary)' : 'var(--accent-cyan)',
-                                      border: `1px solid ${isLineupConfirmed ? 'rgba(0, 168, 150, 0.4)' : 'rgba(6, 182, 212, 0.4)'}`,
-                                      cursor: 'pointer'
-                                    }}
-                                    onClick={() => setCoachLineupMatch(m)}
-                                    title="Técnico: Escalar duplas antes do confronto"
-                                  >
-                                    <UserCheck size={13} />
-                                    <span>{isLineupConfirmed ? 'Escalado' : 'Escalar'}</span>
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    className="btn btn-primary btn-sm"
-                                    style={{
-                                      padding: '6px 8px',
-                                      fontSize: '0.75rem',
-                                      fontWeight: 700,
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      gap: '5px',
-                                      borderRadius: '8px',
-                                      cursor: 'pointer'
-                                    }}
-                                    onClick={() => setScoreModalMatch(m)}
-                                    title="Lançar ou atualizar placar do confronto"
-                                  >
-                                    <Tv size={13} />
-                                    <span>Placar</span>
-                                  </button>
-                                </div>
-
-                                {/* Linha 2: Ajuste de Horário (-15m / +15m), Mover e Liberar Quadra */}
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
-                                  <div style={{ display: 'flex', gap: '4px' }}>
-                                    <button
-                                      type="button"
-                                      className="btn btn-secondary btn-sm"
-                                      style={{ padding: '4px 7px', fontSize: '0.7rem', display: 'flex', alignItems: 'center', gap: '2px', borderRadius: '6px' }}
-                                      onClick={() => adjustMatchTime(m.id, -15)}
-                                      title="Adiantar horário em 15 minutos"
-                                    >
-                                      <ArrowUp size={11} />
-                                      <span>-15m</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="btn btn-secondary btn-sm"
-                                      style={{ padding: '4px 7px', fontSize: '0.7rem', display: 'flex', alignItems: 'center', gap: '2px', borderRadius: '6px' }}
-                                      onClick={() => adjustMatchTime(m.id, 15)}
-                                      title="Postergar horário em 15 minutos"
-                                    >
-                                      <ArrowDown size={11} />
-                                      <span>+15m</span>
-                                    </button>
-                                  </div>
-
-                                  <div style={{ display: 'flex', gap: '4px' }}>
-                                    <button
-                                      type="button"
-                                      className="btn btn-secondary btn-sm"
-                                      style={{ padding: '4px 8px', fontSize: '0.72rem', display: 'flex', alignItems: 'center', gap: '4px', borderRadius: '6px' }}
-                                      onClick={() => {
-                                        setEditingScheduleMatch(m);
-                                        setEditCourtId(m.courtId || courts[0]?.id || '');
-                                        setEditTime(m.startTime || '09:00');
-                                      }}
-                                      title="Mudar quadra ou horário"
-                                    >
-                                      <Move size={11} />
-                                      <span>Mover</span>
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      className="btn btn-secondary btn-sm"
-                                      style={{
-                                        padding: '4px 8px',
-                                        fontSize: '0.72rem',
-                                        color: '#f87171',
-                                        borderColor: 'rgba(239, 68, 68, 0.3)',
-                                        background: 'rgba(239, 68, 68, 0.08)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '4px',
-                                        borderRadius: '6px'
-                                      }}
-                                      onClick={() => unassignMatchFromCourt(m.id)}
-                                      title="Retornar jogo para os pendentes"
-                                    >
-                                      <RotateCcw size={11} />
-                                      <span>Liberar</span>
-                                    </button>
-                                  </div>
-                                </div>
-
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Painel Lateral: Cards Sem Quadra */}
-            <div className="glass-card" style={{ padding: '1rem' }}>
-              <h4 style={{ color: '#fff', fontSize: '0.95rem', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Clock size={16} color="#ffb703" />
-                <span>Confrontos Pendentes ({filteredUnscheduledMatches.length})</span>
-              </h4>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.75rem', marginBottom: '0.65rem' }}>
-                Arraste para as quadras ou clique em mover
-              </p>
-
-              {/* Seletor de Categoria dos Pendentes */}
-              <div style={{ display: 'flex', gap: '3px', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${pendingCatFilter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
-                  style={{ fontSize: '0.68rem', padding: '2px 6px' }}
-                  onClick={() => setPendingCatFilter('all')}
-                >
-                  Todas ({unscheduledMatches.length})
-                </button>
-                {categories.map((c) => {
-                  const catCount = unscheduledMatches.filter((m) => m.categoryId === c.id).length;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className={`btn btn-sm ${pendingCatFilter === c.id ? 'btn-primary' : 'btn-secondary'}`}
-                      style={{ fontSize: '0.68rem', padding: '2px 6px' }}
-                      onClick={() => setPendingCatFilter(c.id)}
-                    >
-                      {c.name} ({catCount})
-                    </button>
-                  );
-                })}
-              </div>
-
-              {filteredUnscheduledMatches.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                  <CheckCircle size={22} style={{ color: '#00a896', margin: '0 auto 0.4rem' }} />
-                  {unscheduledMatches.length === 0
-                    ? 'Todos os confrontos foram alocados em quadras!'
-                    : 'Nenhum confronto pendente nesta categoria.'}
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '560px', overflowY: 'auto' }}>
-                  {filteredUnscheduledMatches.map((m) => {
-                    const cat = categories.find((c) => c.id === m.categoryId);
-                    return (
-                      <div
-                        key={m.id}
-                        draggable
-                        onDragStart={(e) => handleDragStart(e, m.id)}
-                        style={{
-                          background: 'rgba(0,0,0,0.3)',
-                          border: '1px solid var(--border-color)',
-                          borderRadius: 'var(--radius-sm)',
-                          padding: '0.65rem',
-                          cursor: 'grab'
-                        }}
-                      >
-                        <div style={{ fontSize: '0.7rem', color: 'var(--accent-cyan)', fontWeight: 700 }}>
-                          {cat?.name} • {m.phase}
-                        </div>
-                        <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#fff', marginTop: '2px' }}>
-                          <TeamLineupName match={m} side={1} /> vs <TeamLineupName match={m} side={2} />
-                        </div>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
-                          {m.team1Players} x {m.team2Players}
-                        </div>
-                        <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            style={{
-                              flex: 1,
-                              fontSize: '0.72rem',
-                              padding: '3px',
-                              background: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
-                              color: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'var(--primary)' : 'var(--accent-cyan)'
-                            }}
-                            onClick={() => setCoachLineupMatch(m)}
-                            title="Técnico: Escalar duplas antes do jogo"
-                          >
-                            <UserCheck size={11} /> Escalar
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            style={{ flex: 1.4, fontSize: '0.72rem', padding: '3px' }}
-                            onClick={() => {
-                              setEditingScheduleMatch(m);
-                              setEditCourtId(courts[0]?.id || '');
-                              setEditTime('09:00');
-                            }}
-                          >
-                            <span>Mover...</span>
-                            <ArrowRight size={11} />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Folha que sai na impressão */}
+      <PrintGameOrder categoryId={printCategoryId} />
 
       {/* Modal para Mover / Editar Quadra e Horário do Jogo */}
       {editingScheduleMatch && (
@@ -975,6 +536,16 @@ export const ScheduleView = () => {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Dia do Confronto</label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    value={editDate}
+                    onChange={(e) => setEditDate(e.target.value)}
+                  />
                 </div>
 
                 <div className="form-group">

@@ -31,7 +31,8 @@ Para publicar manualmente do seu computador use `npm run deploy` (requer `npx wr
 ## 🎯 Principais Funcionalidades
 
 ### 🎾 Torneio 6 Atletas
-- **Programação** por quadras e horários (arrastar e soltar).
+- **Programação** com as categorias, dias e horários em que cada uma joga (aba *Configuração de Programação*), gerada sem choque de quadra ou de atleta.
+- **Impressão da ordem dos jogos**: só nome do torneio, categoria e jogos em ordem, para conferência e chamada.
 - **Mapa das Quadras** com placar ao vivo.
 - **Chaveamento** (fase de grupos + mata-mata).
 - **Classificação** por categoria e pontuação geral das equipes.

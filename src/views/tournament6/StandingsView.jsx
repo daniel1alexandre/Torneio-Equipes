@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTournament } from '../../context/TournamentContext';
+import { formatMatchDate } from '../../utils/scheduler6';
 import {
   Award,
   Trophy,
@@ -529,7 +530,7 @@ export const StandingsView = () => {
                             )}
                             {m.startTime && (
                               <span style={{ fontSize: '0.72rem', color: '#38bdf8', fontWeight: 600 }}>
-                                ⏰ {m.startTime}
+                                ⏰ {formatMatchDate(m.matchDate)} {m.startTime}
                               </span>
                             )}
                             <span

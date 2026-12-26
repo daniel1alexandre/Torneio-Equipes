@@ -13,6 +13,7 @@ import {
   normalizeMatchBestOf3,
   isMatchLineupComplete
 } from '../utils/lineupRules6';
+import { buildSchedule } from '../utils/scheduler6';
 import { generatePersonName, categoryAthleteGenders } from '../utils/sampleNames';
 
 
@@ -523,7 +524,8 @@ export const TournamentProvider = ({ children }) => {
               ...m,
               courtId: null,
               startTime: null,
-              status: m.status === 'encerrada' ? 'encerrada' : 'agendada'
+              matchDate: null,
+              status: m.status === 'encerrada' || m.status === 'pendente' ? m.status : 'agendada'
             }
           : m
       )
@@ -575,7 +577,7 @@ export const TournamentProvider = ({ children }) => {
       prev.map((m) =>
         m.status === 'encerrada'
           ? m
-          : { ...m, courtId: null, startTime: null, status: 'agendada' }
+          : { ...m, courtId: null, startTime: null, matchDate: null, status: m.status === 'pendente' ? 'pendente' : 'agendada' }
       )
     );
     setCourts((prev) =>
@@ -607,70 +609,15 @@ export const TournamentProvider = ({ children }) => {
     setScheduleConfig((prev) => ({ ...prev, courtCount: newCount }));
   };
 
-  // Gerar e distribuir horários automaticamente com base nas configurações
-  const generateScheduleFromConfig = (config) => {
-    const finalConfig = config || scheduleConfig;
-    const { courtCount, matchDuration, startTime, endTime } = finalConfig;
-
-    const targetCourtCount = Math.max(1, Number(courtCount) || 4);
-    applyCourtCount(targetCourtCount);
-
-    const [startH, startM] = (startTime || '08:00').split(':').map(Number);
-    const startTotalMin = (startH || 8) * 60 + (startM || 0);
-
-    const interval = Number(matchDuration) || 45;
-
-    // Build active courts
-    let targetCourts = courts;
-    if (courts.length < targetCourtCount) {
-      const added = [];
-      for (let i = courts.length + 1; i <= targetCourtCount; i++) {
-        added.push({
-          id: `court-${i}`,
-          name: `Quadra ${i}`,
-          surface: 'Areia / Poliesportiva',
-          status: 'livre',
-          currentMatchId: null
-        });
-      }
-      targetCourts = [...courts, ...added];
-    } else {
-      targetCourts = courts.slice(0, targetCourtCount);
-    }
-
-    const courtTrackers = {};
-    targetCourts.forEach((c) => {
-      courtTrackers[c.id] = startTotalMin;
-    });
-
-    let cIndex = 0;
-
-    setMatches((prev) =>
-      prev.map((m) => {
-        if (m.status === 'encerrada') return m;
-
-        const assignedCourt = targetCourts[cIndex % targetCourts.length];
-        const currentMin = courtTrackers[assignedCourt.id];
-
-        const hh = String(Math.floor(currentMin / 60)).padStart(2, '0');
-        const mm = String(currentMin % 60).padStart(2, '0');
-        const timeStr = `${hh}:${mm}`;
-
-        courtTrackers[assignedCourt.id] += interval;
-        cIndex++;
-
-        return {
-          ...m,
-          courtId: assignedCourt.id,
-          startTime: timeStr,
-          status: m.status === 'em_andamento' ? 'em_andamento' : 'agendada'
-        };
-      })
-    );
+  // Gerar a programação com os dias e horários de cada categoria (aba Configuração de Programação)
+  const generateScheduleFromConfig = () => {
+    const result = buildSchedule({ matches, courts, categories, athletes, config: scheduleConfig });
+    setMatches(result.matches);
+    return result;
   };
 
   // Mover partida para outra quadra / horário
-  const moveMatch = (matchId, newCourtId, newTime) => {
+  const moveMatch = (matchId, newCourtId, newTime, newDate) => {
     setMatches((prev) =>
       prev.map((m) => {
         if (m.id === matchId) {
@@ -678,6 +625,7 @@ export const TournamentProvider = ({ children }) => {
             ...m,
             courtId: newCourtId,
             startTime: newTime !== undefined ? newTime : m.startTime,
+            matchDate: newDate !== undefined ? newDate : m.matchDate,
             status: m.status === 'em_andamento' && newCourtId !== m.courtId ? 'agendada' : m.status
           };
         }
