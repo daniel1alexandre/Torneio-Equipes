@@ -32,7 +32,7 @@ Para publicar manualmente do seu computador use `npm run deploy` (requer `npx wr
 
 ### 🎾 Torneio 6 Atletas
 - **Programação** com as categorias, dias e horários em que cada uma joga (aba *Configuração de Programação*), gerada sem choque de quadra ou de atleta.
-- **Impressão da ordem dos jogos**: só nome do torneio, categoria e jogos em ordem, para conferência e chamada.
+- **Impressão da ordem dos jogos**: logo DB Eventos, nome do torneio, categoria e jogos em ordem, com espaço para escrever os resultados. Todos os relatórios usam o modelo `src/components/PrintReport.jsx`.
 - **Mapa das Quadras** com placar ao vivo.
 - **Chaveamento** (fase de grupos + mata-mata).
 - **Classificação** por categoria e pontuação geral das equipes.

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTournament4 } from '../../context/Tournament4Context';
+import { PrintReport } from '../../components/PrintReport';
 import {
   Calendar,
   Clock,
@@ -55,8 +56,26 @@ export const T4ScheduleView = () => {
   // Confrontos pendentes de quadra
   const unscheduledTies = ties.filter((t) => !t.courtId);
 
+  // Relatório impresso: mesmos confrontos da lista, com espaço para as 5 disputas
+  const printGames = [...ties]
+    .sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99') || a.matchNumber - b.matchNumber)
+    .map((tie) => ({
+      id: tie.id,
+      when: tie.startTime,
+      court: getCourt(tie.courtId)?.name,
+      team1: getTeam(tie.team1Id)?.name || tie.team1Label,
+      team2: getTeam(tie.team2Id)?.name || tie.team2Label,
+      results: tie.disputes?.map((d) => (d.status === 'finalizada' ? `${d.gamesT1} x ${d.gamesT2}` : ''))
+    }));
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%' }}>
+      <PrintReport
+        tournamentName="Torneio de Equipes • 4 Atletas"
+        resultColumns={['Dupla M', 'Dupla F', 'Mista', 'Simples M', 'Simples F']}
+        sections={printGames.length > 0 ? [{ id: 't4', title: 'Eliminatória Simples', games: printGames }] : []}
+      />
+
       {/* Header */}
       <div
         style={{
