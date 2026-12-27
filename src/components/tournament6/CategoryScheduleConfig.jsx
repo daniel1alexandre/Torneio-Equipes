@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, CalendarDays, Check, Copy, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { useTournament } from '../../context/TournamentContext';
-import { DEFAULT_TOURNAMENT_NAME, formatMatchDate, getCategorySchedule, validateCategorySchedules } from '../../utils/scheduler6';
+import { DEFAULT_TOURNAMENT_NAME, formatMatchDate, getCategorySchedule, getChosenCourts, validateCategorySchedules } from '../../utils/scheduler6';
 
 /** Dia + início + fim, usado em cada categoria e no preenchimento rápido. */
 const DayFields = ({ day, onChange, label }) => (
@@ -13,8 +13,26 @@ const DayFields = ({ day, onChange, label }) => (
   </>
 );
 
+/** Quadras em que a categoria joga. Nenhuma marcada = qualquer quadra livre. */
+const CourtPicker = ({ courts, chosen, onChange, label }) => {
+  const ids = chosen.map((c) => c.id);
+  const chip = (key, text, active, onClick) => (
+    <button key={key} type="button" aria-pressed={active} className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`} onClick={onClick}>
+      {active && <Check size={13} />}
+      <span>{text}</span>
+    </button>
+  );
+  return (
+    <div role="group" aria-label={`Quadras ${label}`} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+      <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Quadras:</span>
+      {chip('any', 'Qualquer', ids.length === 0, () => onChange([]))}
+      {courts.map((c) => chip(c.id, c.name, ids.includes(c.id), () => onChange(ids.includes(c.id) ? ids.filter((id) => id !== c.id) : [...ids, c.id])))}
+    </div>
+  );
+};
+
 /**
- * Configuração de Programação: quais categorias jogam, em quais dias e horários.
+ * Configuração de Programação: quais categorias jogam, em quais dias, horários e quadras.
  * As alterações são salvas na hora; a grade só muda ao clicar em "Gerar Programação".
  */
 export const CategoryScheduleConfig = () => {
@@ -57,7 +75,7 @@ export const CategoryScheduleConfig = () => {
     if (hasSchedule && !window.confirm('Refazer a programação? Os dias, horários e quadras dos jogos que ainda não começaram serão substituídos.')) return;
 
     const { scheduledCount, unplaced } = generateScheduleFromConfig();
-    const missing = categories.filter((c) => unplaced[c.id]).map((c) => `${c.name}: ${unplaced[c.id]} jogo(s) não couberam no horário. Aumente o período ou adicione um dia.`);
+    const missing = categories.filter((c) => unplaced[c.id]).map((c) => `${c.name}: ${unplaced[c.id]} jogo(s) não couberam. Aumente o período, adicione um dia ou marque mais quadras.`);
     setFeedback({
       type: missing.length > 0 ? 'warn' : 'ok',
       lines: [`${scheduledCount} jogos programados. Veja a ordem na aba 3.`, ...missing]
@@ -73,7 +91,7 @@ export const CategoryScheduleConfig = () => {
         <span>Configuração de Programação</span>
       </h3>
       <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
-        Marque as categorias que vão jogar e defina os dias e horários de cada uma.
+        Marque as categorias que vão jogar e defina os dias, horários e quadras de cada uma.
       </p>
 
       <div className="form-group" style={{ maxWidth: '460px' }}>
@@ -131,6 +149,12 @@ export const CategoryScheduleConfig = () => {
                       )}
                     </div>
                   ))}
+                  <CourtPicker
+                    courts={courts}
+                    chosen={getChosenCourts(scheduleConfig, cat.id, courts)}
+                    label={`de ${cat.name}`}
+                    onChange={(courtIds) => updateCategory(cat.id, { courtIds })}
+                  />
                 </div>
               ) : (
                 <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', alignSelf: 'center' }}>Não entra na programação</span>
@@ -156,7 +180,7 @@ export const CategoryScheduleConfig = () => {
           <span>Gerar Programação</span>
         </button>
         <small style={{ color: 'var(--text-muted)' }}>
-          {courts.length} quadra(s) • {scheduleConfig.matchDuration || 45} min por jogo (ajuste na aba 1). Os dias e horários acima são salvos automaticamente.
+          {courts.length} quadra(s) • {scheduleConfig.matchDuration || 45} min por jogo (ajuste na aba 1). Os dias, horários e quadras acima são salvos automaticamente.
         </small>
       </div>
     </div>

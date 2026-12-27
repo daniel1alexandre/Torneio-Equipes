@@ -40,6 +40,10 @@ const sameSecret = async (a, b) => {
   return diff === 0;
 };
 
+// 'Leões-2027' e 'leoes2027' valem o mesmo código
+const cleanCode = (text) =>
+  String(text || '').slice(0, 200).normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
 const isConfigured = (env) => (env.ADMIN_PASSWORD || '').length >= 8;
 
 const readBody = async (request) => {
@@ -148,7 +152,7 @@ const login = async (request, env) => {
     const { state } = await loadState(env, ['teams']);
     if (!state.teams?.some((t) => t.id === body.teamId)) secret = null;
   }
-  const guess = isAdmin ? typed : typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const guess = isAdmin ? typed : cleanCode(typed);
   if (!secret || !(await sameSecret(guess, secret))) {
     throw new ApiError(401, isAdmin ? 'Senha incorreta.' : 'Código incorreto para esta equipe.');
   }
@@ -197,16 +201,21 @@ const listCodes = async (env) => {
   return json({ codes: Object.fromEntries(results.map((r) => [r.team_id, r.code])) });
 };
 
-// Com teamId troca o código da equipe (derruba quem estava logado); sem teamId cria os que faltam
+// Com teamId troca o código da equipe (derruba quem estava logado), sorteado ou escolhido pelo
+// administrador (code); sem teamId sorteia os que faltam
 const createCodes = async (request, env) => {
-  const { teamId } = await readBody(request);
+  const { teamId, code } = await readBody(request);
+  const custom = code === undefined ? null : cleanCode(code);
+  if (custom !== null && (!teamId || custom.length < 6 || custom.length > 12)) {
+    throw new ApiError(400, 'O código precisa ter de 6 a 12 letras ou números.');
+  }
   const teams = (await loadState(env, ['teams'])).state.teams || [];
   const targets = teamId ? teams.filter((t) => t.id === teamId) : teams;
   if (targets.length === 0) throw new ApiError(404, 'Equipe não encontrada.');
   const sql = teamId
     ? 'INSERT INTO team_codes (team_id, code) VALUES (?, ?) ON CONFLICT (team_id) DO UPDATE SET code = excluded.code'
     : 'INSERT INTO team_codes (team_id, code) VALUES (?, ?) ON CONFLICT (team_id) DO NOTHING';
-  await env.DB.batch(targets.map((t) => env.DB.prepare(sql).bind(t.id, newCode())));
+  await env.DB.batch(targets.map((t) => env.DB.prepare(sql).bind(t.id, custom || newCode())));
   return listCodes(env);
 };
 

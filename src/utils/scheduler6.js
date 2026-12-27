@@ -31,6 +31,17 @@ export const getCategorySchedule = (config, catId) => ({
   ...config?.categories?.[catId]
 });
 
+// Quadras em que a categoria pode jogar. Nenhuma escolhida (ou só quadras que já foram apagadas) = qualquer quadra
+export const getChosenCourts = (config, catId, courts) => {
+  const ids = getCategorySchedule(config, catId).courtIds || [];
+  return courts.filter((c) => ids.includes(c.id));
+};
+
+const getAllowedCourts = (config, catId, courts) => {
+  const chosen = getChosenCourts(config, catId, courts);
+  return chosen.length > 0 ? chosen : courts;
+};
+
 // Lista os problemas de preenchimento (vazio = pode gerar)
 export const validateCategorySchedules = (config, categories) => {
   const errors = [];
@@ -51,7 +62,7 @@ const stageRank = (m) => (m.stage === 'grupo' ? 0 : m.round || 1);
 
 /**
  * Distribui os jogos nas quadras respeitando:
- * - dias e horários de cada categoria;
+ * - dias, horários e quadras de cada categoria;
  * - uma partida por vez em cada quadra;
  * - nenhum atleta (nem equipe na mesma categoria) em dois jogos ao mesmo tempo;
  * - cada fase só começa depois que a anterior termina.
@@ -79,8 +90,9 @@ export const buildSchedule = ({ matches, courts, categories, athletes, config })
     if (m.matchDate && m.startTime) addPlaced(m, m.matchDate, toMinutes(m.startTime), m.courtId);
   });
 
-  // Tempo total disponível: na disputa por quadra, quem tem menos tempo escolhe primeiro
+  // Tempo total disponível nas quadras permitidas: na disputa por quadra, quem tem menos escolhe primeiro
   const availableTime = (catId) =>
+    getAllowedCourts(config, catId, courts).length *
     getCategorySchedule(config, catId).days.reduce((sum, d) => sum + toMinutes(d.end) - toMinutes(d.start), 0);
 
   // Intercala as categorias: 1º jogo de cada uma, depois o 2º, e assim por diante
@@ -94,6 +106,13 @@ export const buildSchedule = ({ matches, courts, categories, athletes, config })
     )
     .filter(({ match }) => !isLocked(match))
     .sort((a, b) => a.order - b.order || a.time - b.time || a.catIndex - b.catIndex);
+
+  // Quadras disputadas por categorias com quadra escolhida ficam por último para as demais
+  const activeIds = categories.filter((c) => getCategorySchedule(config, c.id).enabled).map((c) => c.id);
+  const reservedBy = (courtId) => activeIds.filter((id) => getChosenCourts(config, id, courts).some((c) => c.id === courtId)).length;
+  const courtsFor = Object.fromEntries(
+    activeIds.map((id) => [id, [...getAllowedCourts(config, id, courts)].sort((a, b) => reservedBy(a.id) - reservedBy(b.id))])
+  );
 
   const failedRank = {}; // fase que não coube: as fases seguintes também ficam de fora
 
@@ -116,7 +135,7 @@ export const buildSchedule = ({ matches, courts, categories, athletes, config })
         for (const t of times) {
           const overlapping = sameDay.filter((p) => p.start < t + duration && t < p.end);
           if (overlapping.some((p) => p.people.some((x) => people.includes(x)))) continue;
-          const court = courts.find((c) => !overlapping.some((p) => p.courtId === c.id));
+          const court = courtsFor[catId].find((c) => !overlapping.some((p) => p.courtId === c.id));
           if (court) {
             slot = { date: day.date, start: t, courtId: court.id };
             break;

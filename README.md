@@ -33,7 +33,7 @@ Para publicar manualmente do seu computador use `npm run deploy` (requer `npx wr
 | **Administrador** | Senha | Tudo: jogos, placares, escalações, códigos das equipes. |
 | **Equipe** | Escolhe a equipe + código de 6 caracteres | Ver os próprios jogos, quadras e classificação, e enviar a própria escalação **quando liberada**. |
 
-- **Códigos:** menu **Acesso & Escalações → Gerar códigos**. *Copiar convite* copia o link e o código para enviar ao capitão. Trocar o código derruba quem já tinha entrado.
+- **Códigos:** no menu **Acesso & Escalações**, use **Sortear** (automático) ou **Criar código** (6 a 12 letras e números escolhidos pelo administrador). *Copiar convite* copia o link e o código para enviar ao capitão. Trocar o código derruba quem já tinha entrado.
 - **Liberar / Encerrar:** por jogo ou pela categoria inteira. Depois de encerrar, ou quando o jogo começa, a equipe não muda mais nada; o administrador continua podendo. O 3º jogo (1x1) precisa ser liberado de novo.
 - A equipe nunca recebe a escalação do adversário. Todas as regras são conferidas no servidor (`worker/index.js`).
 - Sem internet, o administrador continua trabalhando e as mudanças são enviadas quando a conexão volta.
@@ -55,7 +55,7 @@ Enquanto não houver senha, o app funciona só no navegador, sem login.
 ## 🎯 Principais Funcionalidades
 
 ### 🎾 Torneio 6 Atletas
-- **Programação** com as categorias, dias e horários em que cada uma joga (aba *Configuração de Programação*), gerada sem choque de quadra ou de atleta.
+- **Programação** com as categorias, dias, horários e quadras em que cada uma joga (aba *Configuração de Programação*; sem quadra marcada, usa qualquer uma), gerada sem choque de quadra ou de atleta.
 - **Impressão da ordem dos jogos**: logo DB Eventos, nome do torneio, categoria e jogos em ordem, com espaço para escrever os resultados. Todos os relatórios usam o modelo `src/components/PrintReport.jsx`.
 - **Mapa das Quadras** com placar ao vivo.
 - **Chaveamento** (fase de grupos + mata-mata).

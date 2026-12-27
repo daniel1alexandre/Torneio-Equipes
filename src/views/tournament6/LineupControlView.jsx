@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, KeyRound, Lock, RefreshCw, Unlock, UserCheck } from 'lucide-react';
+import { Check, Copy, KeyRound, Lock, Pencil, RefreshCw, Unlock, UserCheck } from 'lucide-react';
 import { api } from '../../online/api';
 import { useTournament } from '../../context/TournamentContext';
 import { TeamLineupName } from '../../components/tournament6/TeamLineupName';
@@ -13,6 +13,7 @@ const TeamCodes = () => {
   const { teams, sync } = useTournament();
   const [codes, setCodes] = useState({});
   const [message, setMessage] = useState('');
+  const [editing, setEditing] = useState(null); // { teamId, code } enquanto o administrador digita um código
   const missing = teams.some((t) => !codes[t.id]);
 
   useEffect(() => {
@@ -21,11 +22,13 @@ const TeamCodes = () => {
       .catch((err) => setMessage(err.message));
   }, []);
 
-  const create = async (team) => {
-    if (team && !window.confirm(`Trocar o código de ${team.name}?\n\nO código atual deixa de funcionar e quem já entrou precisa entrar de novo.`)) return;
+  // Sem equipe: sorteia os que faltam. Com equipe: usa o código digitado ou sorteia um novo
+  const create = async (team, code) => {
+    if (team && codes[team.id] && !window.confirm(`Trocar o código de ${team.name}?\n\nO código atual deixa de funcionar e quem já entrou precisa entrar de novo.`)) return;
     try {
-      setCodes((await api('admin/codes', { method: 'POST', body: team ? { teamId: team.id } : {} })).codes);
-      setMessage('');
+      setCodes((await api('admin/codes', { method: 'POST', body: team ? { teamId: team.id, code } : {} })).codes);
+      setEditing(null);
+      setMessage(team ? `Código de ${team.name} salvo.` : '');
     } catch (err) {
       setMessage(err.message);
     }
@@ -45,25 +48,62 @@ const TeamCodes = () => {
         </h3>
         {missing && teams.length > 0 && (
           <button type="button" className="btn btn-primary btn-sm" disabled={sync.status !== 'saved'} onClick={() => create()}>
-            Gerar códigos que faltam
+            Sortear códigos que faltam
           </button>
         )}
       </div>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '0.9rem' }}>
+        Sorteie um código ou crie o seu com 6 a 12 letras e números. Evite o nome da equipe: fica fácil de adivinhar.
+      </p>
       <div className="codes-grid">
         {teams.map((team) => (
           <div key={team.id} className="code-item">
             <strong>
               {team.logoText} {team.name}
             </strong>
-            <code>{codes[team.id] || '------'}</code>
-            {codes[team.id] && (
-              <>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => copyInvite(team)}>
-                  <Copy size={13} />
-                  <span>Copiar convite</span>
+            {editing?.teamId === team.id ? (
+              <form
+                className="code-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  create(team, editing.code);
+                }}
+              >
+                <input
+                  autoFocus
+                  required
+                  className="form-control"
+                  aria-label={`Novo código de ${team.name}`}
+                  placeholder="Ex.: AREIA27"
+                  minLength={6}
+                  maxLength={12}
+                  value={editing.code}
+                  onChange={(e) => setEditing({ teamId: team.id, code: e.target.value.toUpperCase() })}
+                />
+                <button type="submit" className="btn btn-primary btn-sm">
+                  <Check size={13} />
+                  <span>Salvar</span>
                 </button>
-                <button type="button" className="btn btn-secondary btn-sm" title={`Trocar o código de ${team.name}`} aria-label={`Trocar o código de ${team.name}`} onClick={() => create(team)}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing(null)}>
+                  Cancelar
+                </button>
+              </form>
+            ) : (
+              <>
+                <code>{codes[team.id] || '------'}</code>
+                {codes[team.id] && (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => copyInvite(team)}>
+                    <Copy size={13} />
+                    <span>Copiar convite</span>
+                  </button>
+                )}
+                <button type="button" className="btn btn-secondary btn-sm" disabled={sync.status !== 'saved'} onClick={() => setEditing({ teamId: team.id, code: '' })}>
+                  <Pencil size={13} />
+                  <span>Criar código</span>
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" disabled={sync.status !== 'saved'} onClick={() => create(team)}>
                   <RefreshCw size={13} />
+                  <span>Sortear</span>
                 </button>
               </>
             )}
