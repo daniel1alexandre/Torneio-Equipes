@@ -5,6 +5,8 @@ import { useOnline } from '../online/OnlineContext';
 import { getAutoLineupGame3, validateTeamLineup } from '../utils/lineupRules6';
 import { formatMatchDate } from '../utils/scheduler6';
 
+// Conferência periódica: rara com a conexão ao vivo, frequente sem ela
+const POLL_LIVE = 60000;
 const POLL_INTERVAL = 10000;
 
 const STATUS = {
@@ -192,7 +194,7 @@ const StandingsTable = ({ table }) => (
 
 /** Tela da equipe no celular: jogos, classificação e escalação (quando liberada). */
 export const TeamPortalView = () => {
-  const { logout, sessionExpired } = useOnline();
+  const { logout, sessionExpired, connected, onLive } = useOnline();
   const [data, setData] = useState(null);
   const [offline, setOffline] = useState(false);
   const [tab, setTab] = useState('jogos');
@@ -200,6 +202,7 @@ export const TeamPortalView = () => {
   const rev = useRef(null);
 
   const receive = useCallback((next) => {
+    if (rev.current !== null && next.rev < rev.current) return; // resposta antiga chegou depois da nova
     rev.current = next.rev;
     setData(next);
   }, []);
@@ -217,14 +220,21 @@ export const TeamPortalView = () => {
 
   useEffect(() => {
     refresh();
+    return onLive((message) => {
+      if (message.scope && (message.scope !== 't6' || message.rev === rev.current)) return;
+      refresh();
+    });
+  }, [refresh, onLive]);
+
+  useEffect(() => {
     const tick = () => document.visibilityState === 'visible' && refresh();
-    const timer = setInterval(tick, POLL_INTERVAL);
+    const timer = setInterval(tick, connected ? POLL_LIVE : POLL_INTERVAL);
     document.addEventListener('visibilitychange', tick);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', tick);
     };
-  }, [refresh]);
+  }, [refresh, connected]);
 
   const submitLineup = async (body) => {
     try {

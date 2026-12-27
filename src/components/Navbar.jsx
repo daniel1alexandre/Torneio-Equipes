@@ -98,7 +98,7 @@ export const Navbar = ({ tournamentMode, setTournamentMode }) => {
             >
               🏆 <span>Torneio 4 Atletas</span>
             </button>
-            <OnlineStatus />
+            <OnlineStatus tournamentMode={tournamentMode} />
           </div>
         </div>
       </header>

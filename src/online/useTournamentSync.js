@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api';
+import { useOnline } from './OnlineContext';
 import { isEqual, merge3 } from '../utils/merge3';
 
-const SAVE_DELAY = 700;
+const SAVE_DELAY = 400;
+// Conferência periódica: rara com a conexão ao vivo, frequente sem ela
+const POLL_LIVE = 60000;
 const POLL_INTERVAL = 8000;
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -18,10 +21,12 @@ const readBase = (key) => {
 /**
  * Mantém os dados do administrador iguais aos do servidor.
  * Cada mudança local é enviada; mudanças de fora (escalações das equipes, outro aparelho)
- * chegam a cada poucos segundos e são mescladas sem apagar o que está sendo editado.
+ * chegam na hora pela conexão ao vivo e são mescladas sem apagar o que está sendo editado.
  * `base` é a última versão em comum e fica salva para retomar depois de ficar sem internet.
  */
-export const useTournamentSync = ({ enabled, storageKey, state, applyState, onSessionExpired }) => {
+export const useTournamentSync = ({ scope, storageKey, state, applyState }) => {
+  const { mode, connected, onLive, sessionExpired } = useOnline();
+  const enabled = mode === 'admin';
   const baseKey = `${storageKey}_syncBase`;
   const [status, setStatus] = useState('connecting'); // connecting | empty | saving | saved | offline | error
   const [message, setMessage] = useState('');
@@ -29,6 +34,7 @@ export const useTournamentSync = ({ enabled, storageKey, state, applyState, onSe
   const latest = useRef(state);
   const busy = useRef(false);
   const ready = useRef(false);
+  const again = useRef(false); // chegou aviso durante uma gravação: conferir de novo no fim
 
   useEffect(() => {
     latest.current = state;
@@ -60,12 +66,16 @@ export const useTournamentSync = ({ enabled, storageKey, state, applyState, onSe
   );
 
   const sync = useCallback(
-    async ({ poll = false, upload = false } = {}) => {
-      if (busy.current || !enabled) return;
+    async function run({ poll = false, upload = false } = {}) {
+      if (!enabled) return;
+      if (busy.current) {
+        again.current = true;
+        return;
+      }
       busy.current = true;
       try {
         if (!ready.current && !upload) {
-          const data = await api('admin/state');
+          const data = await api(`admin/state?scope=${scope}`);
           if (data.rev === 0) {
             setStatus('empty');
             return;
@@ -82,7 +92,7 @@ export const useTournamentSync = ({ enabled, storageKey, state, applyState, onSe
           receive(data);
           ready.current = true;
         } else if (poll) {
-          const data = await api(`admin/state?rev=${base.current.rev}`);
+          const data = await api(`admin/state?scope=${scope}&rev=${base.current.rev}`);
           if (!data.unchanged) receive(data);
         }
 
@@ -93,32 +103,45 @@ export const useTournamentSync = ({ enabled, storageKey, state, applyState, onSe
           if (Object.keys(changes).length === 0) break;
           setStatus('saving');
           try {
-            const { rev } = await api('admin/state', { method: 'PUT', body: { baseRev: known.rev, changes } });
+            const { rev } = await api('admin/state', { method: 'PUT', body: { scope, baseRev: known.rev, changes } });
             setBase({ rev, state: { ...known.state, ...changes } });
             ready.current = true;
           } catch (err) {
             if (err.status !== 409) throw err;
-            receive(await api('admin/state')); // alguém salvou antes: mescla e tenta de novo
+            receive(await api(`admin/state?scope=${scope}`)); // alguém salvou antes: mescla e tenta de novo
             ready.current = true;
           }
         }
         setStatus('saved');
       } catch (err) {
-        if (err.status === 401) onSessionExpired();
+        if (err.status === 401) sessionExpired();
         setStatus(err.status === 0 || err.status >= 500 || err.status === 404 ? 'offline' : 'error');
         setMessage(err.message);
       } finally {
         busy.current = false;
+        if (again.current) {
+          again.current = false;
+          setTimeout(() => run({ poll: true }), 0);
+        }
       }
     },
-    [enabled, storageKey, baseKey, receive, setBase, onSessionExpired]
+    [enabled, scope, storageKey, baseKey, receive, setBase, sessionExpired]
   );
 
   useEffect(() => {
     if (!enabled) return undefined;
     sync({ poll: true });
+    // Aviso do servidor: ignora o de outro torneio e o eco da própria gravação
+    return onLive((message) => {
+      if (message.scope && (message.scope !== scope || message.rev === base.current?.rev)) return;
+      sync({ poll: true });
+    });
+  }, [enabled, scope, sync, onLive]);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
     const refresh = () => document.visibilityState === 'visible' && sync({ poll: true });
-    const timer = setInterval(refresh, POLL_INTERVAL);
+    const timer = setInterval(refresh, connected ? POLL_LIVE : POLL_INTERVAL);
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('online', refresh);
     return () => {
@@ -126,15 +149,14 @@ export const useTournamentSync = ({ enabled, storageKey, state, applyState, onSe
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('online', refresh);
     };
-  }, [enabled, sync]);
+  }, [enabled, connected, sync]);
 
   // Envia a mudança local logo depois da última edição
-  const { teams, categories, athletes, courts, matches, scoringRules, scheduleConfig } = state;
   useEffect(() => {
     if (!enabled || !ready.current) return undefined;
     const timer = setTimeout(() => sync(), SAVE_DELAY);
     return () => clearTimeout(timer);
-  }, [enabled, sync, teams, categories, athletes, courts, matches, scoringRules, scheduleConfig]);
+  }, [enabled, sync, state]);
 
   return { status, message, uploadLocalData: () => sync({ upload: true }) };
 };

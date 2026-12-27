@@ -19,5 +19,10 @@
       "database_name": "torneio-equipes",
       "database_id": "8c455d47-46ff-47d2-9a30-2f4011191a98"
     }
-  ]
+  ],
+  // Sala ao vivo: avisa todos os aparelhos conectados quando algo é gravado
+  "durable_objects": {
+    "bindings": [{ "name": "LIVE", "class_name": "LiveRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveRoom"] }]
 }

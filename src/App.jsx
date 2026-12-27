@@ -128,7 +128,7 @@ const TournamentAppContent = () => {
         </>
       )}
 
-      <FirstUpload />
+      <FirstUpload tournamentMode={tournamentMode} onCancel={() => setTournamentMode('home')} />
 
       {/* Rodapé Oficial */}
       <footer

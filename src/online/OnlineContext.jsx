@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
+import { connectLive } from './live';
 
 const OnlineContext = createContext(null);
 
@@ -35,10 +36,43 @@ export const OnlineProvider = ({ children }) => {
     check();
   }, [check]);
 
+  // Conexão ao vivo: uma por aparelho, compartilhada por todas as telas
+  const isOnline = mode === 'admin' || mode === 'team';
+  const listeners = useRef(new Set());
+  const [connected, setConnected] = useState(false);
+  const [devices, setDevices] = useState(0);
+
+  useEffect(() => {
+    if (!isOnline) return undefined;
+    const disconnect = connectLive({
+      onConnected: (value) => {
+        setConnected(value);
+        if (value) listeners.current.forEach((fn) => fn({})); // pode ter perdido avisos: confere tudo
+      },
+      onMessage: (message) => {
+        if (message.online) setDevices(message.online);
+        else listeners.current.forEach((fn) => fn(message));
+      }
+    });
+    return () => {
+      disconnect();
+      setConnected(false);
+    };
+  }, [isOnline]);
+
+  // Chama fn({ scope, rev }) a cada gravação no servidor e fn({}) ao reconectar
+  const onLive = useCallback((fn) => {
+    listeners.current.add(fn);
+    return () => listeners.current.delete(fn);
+  }, []);
+
   const value = useMemo(
     () => ({
       mode,
-      isOnline: mode === 'admin' || mode === 'team',
+      isOnline,
+      connected,
+      devices,
+      onLive,
       retry: () => {
         setMode('loading');
         check();
@@ -50,7 +84,7 @@ export const OnlineProvider = ({ children }) => {
       },
       sessionExpired: () => enter(null)
     }),
-    [mode, check, enter]
+    [mode, isOnline, connected, devices, onLive, check, enter]
   );
 
   return <OnlineContext.Provider value={value}>{children}</OnlineContext.Provider>;

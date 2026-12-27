@@ -3,9 +3,17 @@
 import { applyTeamLineup, getLineupPhase, isLineupOpen, validateTeamLineup } from '../src/utils/lineupRules6.js';
 import { DEFAULT_TOURNAMENT_NAME, compareMatchOrder } from '../src/utils/scheduler6.js';
 import { calcGroupStandings } from '../src/utils/standings6.js';
+import { waitUntil } from 'cloudflare:workers';
+
+export { LiveRoom } from './live.js';
 
 const STATE_KEYS = ['teams', 'categories', 'athletes', 'courts', 'matches', 'scoringRules', 'scheduleConfig'];
-const LIST_KEYS = ['teams', 'categories', 'athletes', 'courts', 'matches'];
+const LIST_KEYS = ['teams', 'categories', 'athletes', 'courts', 'matches', 'ties'];
+// Cada torneio tem as suas partes e a sua versão, no mesmo banco
+const SCOPES = {
+  t6: { keys: STATE_KEYS, meta: 'meta', prefix: '' },
+  t4: { keys: ['teams', 'ties', 'courts', 'rules'], meta: 'meta_t4', prefix: 't4_' }
+};
 const MAX_VALUE = 1_800_000; // limite do D1 por linha: 2 MB
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const ATTEMPT_WINDOW = 10 * 60;
@@ -59,30 +67,44 @@ const readBody = async (request) => {
 
 /* ---------- Dados do torneio ---------- */
 
-const loadState = async (env, keys = STATE_KEYS) => {
+const getScope = (name) => {
+  if (!Object.hasOwn(SCOPES, name)) throw new ApiError(400, 'Torneio inválido.');
+  return SCOPES[name];
+};
+
+const loadState = async (env, wanted, scopeName = 't6') => {
+  const { keys: all, meta: metaTable, prefix } = getScope(scopeName);
+  const keys = (wanted || all).map((k) => prefix + k);
   const [meta, rows] = await env.DB.batch([
-    env.DB.prepare('SELECT rev FROM meta WHERE id = 1'),
+    env.DB.prepare(`SELECT rev FROM ${metaTable} WHERE id = 1`),
     env.DB.prepare(`SELECT key, value FROM state WHERE key IN (${keys.map(() => '?').join(',')})`).bind(...keys)
   ]);
   return {
     rev: meta.results[0].rev,
-    state: Object.fromEntries(rows.results.map((r) => [r.key, JSON.parse(r.value)]))
+    state: Object.fromEntries(rows.results.map((r) => [r.key.slice(prefix.length), JSON.parse(r.value)]))
   };
 };
 
-const currentRev = async (env) => (await env.DB.prepare('SELECT rev FROM meta WHERE id = 1').first('rev')) ?? 0;
+const currentRev = async (env, scopeName = 't6') =>
+  (await env.DB.prepare(`SELECT rev FROM ${getScope(scopeName).meta} WHERE id = 1`).first('rev')) ?? 0;
+
+const liveRoom = (env) => env.LIVE.get(env.LIVE.idFromName('torneio'));
 
 // Grava tudo ou nada, e só se ninguém gravou desde baseRev. Devolve a nova versão ou null.
-const saveState = async (env, baseRev, changes) => {
+const saveState = async (env, baseRev, changes, scopeName = 't6') => {
+  const { meta, prefix } = getScope(scopeName);
   const statements = Object.entries(changes).map(([key, value]) =>
     env.DB.prepare(
-      `INSERT INTO state (key, value) SELECT ?1, ?2 WHERE (SELECT rev FROM meta WHERE id = 1) = ?3
+      `INSERT INTO state (key, value) SELECT ?1, ?2 WHERE (SELECT rev FROM ${meta} WHERE id = 1) = ?3
        ON CONFLICT (key) DO UPDATE SET value = excluded.value`
-    ).bind(key, JSON.stringify(value), baseRev)
+    ).bind(prefix + key, JSON.stringify(value), baseRev)
   );
-  statements.push(env.DB.prepare('UPDATE meta SET rev = rev + 1 WHERE id = 1 AND rev = ?').bind(baseRev));
+  statements.push(env.DB.prepare(`UPDATE ${meta} SET rev = rev + 1 WHERE id = 1 AND rev = ?`).bind(baseRev));
   const results = await env.DB.batch(statements);
-  return results.at(-1).meta.changes === 1 ? baseRev + 1 : null;
+  if (results.at(-1).meta.changes !== 1) return null;
+  // Avisa os outros aparelhos sem atrasar a resposta; se falhar, a conferência periódica resolve
+  waitUntil(liveRoom(env).notify(scopeName, baseRev + 1).catch((err) => console.error(err)));
+  return baseRev + 1;
 };
 
 /* ---------- Sessões ---------- */
@@ -170,20 +192,22 @@ const logout = async (request, env) => {
 
 const adminGetState = async (env, url) => {
   const known = url.searchParams.get('rev');
-  if (known !== null && Number(known) === (await currentRev(env))) return json({ unchanged: true });
-  return json(await loadState(env));
+  const scope = url.searchParams.get('scope') || 't6';
+  if (known !== null && Number(known) === (await currentRev(env, scope))) return json({ unchanged: true });
+  return json(await loadState(env, null, scope));
 };
 
 const adminPutState = async (request, env) => {
-  const { baseRev, changes } = await readBody(request);
+  const { baseRev, changes, scope = 't6' } = await readBody(request);
+  const allowed = getScope(scope).keys;
   const keys = changes && typeof changes === 'object' ? Object.keys(changes) : [];
-  if (!Number.isInteger(baseRev) || keys.length === 0 || keys.some((k) => !STATE_KEYS.includes(k))) throw new ApiError(400, 'Dados inválidos.');
+  if (!Number.isInteger(baseRev) || keys.length === 0 || keys.some((k) => !allowed.includes(k))) throw new ApiError(400, 'Dados inválidos.');
   keys.forEach((k) => {
     const value = changes[k];
     if (LIST_KEYS.includes(k) ? !Array.isArray(value) : value === null || typeof value !== 'object') throw new ApiError(400, 'Dados inválidos.');
     if (new TextEncoder().encode(JSON.stringify(value)).length > MAX_VALUE) throw new ApiError(413, 'Dados grandes demais. Use logos menores.');
   });
-  const rev = await saveState(env, baseRev, changes);
+  const rev = await saveState(env, baseRev, changes, scope);
   return rev === null ? json({ error: 'Outro aparelho salvou antes.' }, 409) : json({ rev });
 };
 
@@ -343,6 +367,16 @@ const submitLineup = async (request, env, teamId) => {
   throw new ApiError(409, 'O servidor está ocupado. Tente enviar de novo.');
 };
 
+/* ---------- Conexão ao vivo ---------- */
+
+const openLive = async (request, env) => {
+  if (!(await getSession(request, env))) throw new ApiError(401, 'Entre novamente para continuar.');
+  const url = new URL('/api/live', request.url);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  url.searchParams.set('ticket', await liveRoom(env).createTicket());
+  return json({ url: url.href });
+};
+
 /* ---------- Rotas ---------- */
 
 const handle = async (request, env) => {
@@ -352,6 +386,11 @@ const handle = async (request, env) => {
   if (route === 'GET /api/status') return json({ configured: isConfigured(env), ...(await getSession(request, env)) });
   if (route === 'POST /api/login') return login(request, env);
   if (route === 'POST /api/logout') return logout(request, env);
+  if (route === 'POST /api/live') return openLive(request, env);
+  if (route === 'GET /api/live') {
+    if (request.headers.get('Upgrade') !== 'websocket') throw new ApiError(426, 'Conexão inválida.');
+    return liveRoom(env).fetch(request);
+  }
   if (route === 'GET /api/teams') {
     // Lista pública da tela de login: só o nome e a cor
     const teams = isConfigured(env) ? (await loadState(env, ['teams'])).state.teams || [] : [];

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, KeyRound, Lock, Pencil, RefreshCw, Unlock, UserCheck } from 'lucide-react';
 import { api } from '../../online/api';
+import { useOnline } from '../../online/OnlineContext';
 import { useTournament } from '../../context/TournamentContext';
 import { TeamLogo } from '../../components/TeamLogo';
 import { TeamLineupName } from '../../components/tournament6/TeamLineupName';
@@ -12,6 +13,7 @@ const PHASE_LABEL = { g12: '1º e 2º jogo', g3: '3º jogo (desempate)' };
 /** Códigos de acesso das equipes. */
 const TeamCodes = () => {
   const { teams, sync } = useTournament();
+  const { connected } = useOnline();
   const [codes, setCodes] = useState({});
   const [message, setMessage] = useState('');
   const [editing, setEditing] = useState(null); // { teamId, code } enquanto o administrador digita um código
@@ -19,9 +21,12 @@ const TeamCodes = () => {
 
   useEffect(() => {
     api('admin/codes')
-      .then((data) => setCodes(data.codes))
+      .then((data) => {
+        setCodes(data.codes);
+        setMessage('');
+      })
       .catch((err) => setMessage(err.message));
-  }, []);
+  }, [connected]); // ao reconectar, busca de novo
 
   // Sem equipe: sorteia os que faltam. Com equipe: usa o código digitado ou sorteia um novo
   const create = async (team, code) => {

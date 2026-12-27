@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import { useTournamentSync } from '../online/useTournamentSync';
 import {
   initialT4Teams,
   initialT4Ties,
@@ -58,6 +59,16 @@ export const Tournament4Provider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY_T4}_rules`, JSON.stringify(rules));
   }, [rules]);
+
+  // Dados online: todos os aparelhos do administrador ficam iguais
+  const syncState = useMemo(() => ({ teams, ties, courts, rules }), [teams, ties, courts, rules]);
+  const applyRemoteState = useCallback((next) => {
+    if (next.teams) setTeams(next.teams);
+    if (next.ties) setTies(next.ties);
+    if (next.courts) setCourts(next.courts);
+    if (next.rules) setRules(next.rules);
+  }, []);
+  const sync = useTournamentSync({ scope: 't4', storageKey: STORAGE_KEY_T4, state: syncState, applyState: applyRemoteState });
 
   // Equipes CRUD
   const addTeam = (newTeamData) => {
@@ -746,6 +757,7 @@ export const Tournament4Provider = ({ children }) => {
         ties,
         courts,
         rules,
+        sync,
         standings,
         activeTab4,
         setActiveTab4,

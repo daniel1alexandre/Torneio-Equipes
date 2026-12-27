@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { useOnline } from '../online/OnlineContext';
 import { useTournamentSync } from '../online/useTournamentSync';
 import {
   initialTeams,
@@ -82,7 +81,6 @@ export const TournamentProvider = ({ children }) => {
   const [coachLineupMatch, setCoachLineupMatch] = useState(null); // match to edit coach lineup for 6 athletes
 
   // Dados online: grava no servidor e recebe as escalações enviadas pelas equipes
-  const online = useOnline();
   const syncState = useMemo(
     () => ({ teams, categories, athletes, courts, matches, scoringRules, scheduleConfig }),
     [teams, categories, athletes, courts, matches, scoringRules, scheduleConfig]
@@ -97,11 +95,10 @@ export const TournamentProvider = ({ children }) => {
     if (next.scheduleConfig) setScheduleConfig(next.scheduleConfig);
   }, []);
   const sync = useTournamentSync({
-    enabled: online.mode === 'admin',
+    scope: 't6',
     storageKey: STORAGE_KEY,
     state: syncState,
-    applyState: applyRemoteState,
-    onSessionExpired: online.sessionExpired
+    applyState: applyRemoteState
   });
 
   // Liberar (open = true) ou encerrar a escalação das equipes nos jogos indicados

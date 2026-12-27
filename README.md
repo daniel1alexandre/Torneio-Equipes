@@ -16,7 +16,7 @@ npm run lint      # verificação com oxlint
 npm run deploy    # build + publicação manual no Cloudflare
 ```
 
-O torneio de **6 atletas** fica no banco online (veja *Acesso online*), com cópia no navegador do administrador. O de **4 atletas** fica só no `localStorage` do navegador.
+O torneio de **6 atletas** fica no banco online (veja *Acesso online*), com cópia no navegador do administrador. O de **4 atletas** também fica no banco online e é usado só pelo administrador.
 
 ### 🌐 Site publicado
 
@@ -36,6 +36,7 @@ Para publicar manualmente do seu computador use `npm run deploy` (requer `npx wr
 - **Códigos:** no menu **Acesso & Escalações**, use **Sortear** (automático) ou **Criar código** (6 a 12 letras e números escolhidos pelo administrador). *Copiar convite* copia o link e o código para enviar ao capitão. Trocar o código derruba quem já tinha entrado.
 - **Liberar / Encerrar:** por jogo ou pela categoria inteira. Depois de encerrar, ou quando o jogo começa, a equipe não muda mais nada; o administrador continua podendo. O 3º jogo (1x1) precisa ser liberado de novo.
 - A equipe nunca recebe a escalação do adversário. Todas as regras são conferidas no servidor (`worker/index.js`).
+- **Tempo real:** todos os aparelhos conectados (administradores e equipes) recebem as mudanças na hora, sem atualizar a página. Se dois mudam coisas diferentes ao mesmo tempo, as duas ficam; se mudam o mesmo campo, vale a última gravada. Funciona com uma conexão permanente (`worker/live.js`, Durable Object) que só avisa a versão nova; se ela cair, o app reconecta e confere a cada poucos segundos.
 - Sem internet, o administrador continua trabalhando e as mudanças são enviadas quando a conexão volta.
 
 **Ativar ou trocar a senha do administrador** (mínimo 8 caracteres; a senha é digitada quando o comando pedir e não fica no código):
