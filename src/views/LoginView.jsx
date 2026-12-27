@@ -84,7 +84,7 @@ export const LoginView = () => {
               <option value="">Escolha a equipe</option>
               {teams.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.logoText} {t.name}
+                  {t.name}
                 </option>
               ))}
             </select>

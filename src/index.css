@@ -1404,6 +1404,8 @@ input[type='time'] {
 .codes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 0.6rem; }
 .code-item { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0.7rem 0.85rem; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
 .code-item strong { flex: 1 1 100%; color: #fff; font-size: 0.9rem; }
+.code-item strong { display: flex; align-items: center; gap: 8px; }
+.code-logo { border-radius: 6px; flex-shrink: 0; }
 .code-item code { font-size: 1.1rem; font-weight: 800; letter-spacing: 0.15em; color: var(--accent-amber); margin-right: auto; }
 .code-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
 .code-form .form-control { flex: 1 1 130px; width: auto; min-width: 0; text-transform: uppercase; font-weight: 800; letter-spacing: 0.1em; }

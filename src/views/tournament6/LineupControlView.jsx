@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Check, Copy, KeyRound, Lock, Pencil, RefreshCw, Unlock, UserCheck } from 'lucide-react';
 import { api } from '../../online/api';
 import { useTournament } from '../../context/TournamentContext';
+import { TeamLogo } from '../../components/TeamLogo';
 import { TeamLineupName } from '../../components/tournament6/TeamLineupName';
 import { getLineupPhase, isLineupOpen } from '../../utils/lineupRules6';
 import { compareMatchOrder, formatMatchDate } from '../../utils/scheduler6';
@@ -59,7 +60,10 @@ const TeamCodes = () => {
         {teams.map((team) => (
           <div key={team.id} className="code-item">
             <strong>
-              {team.logoText} {team.name}
+              <span className="code-logo">
+                <TeamLogo team={team} size={24} />
+              </span>
+              {team.name}
             </strong>
             {editing?.teamId === team.id ? (
               <form

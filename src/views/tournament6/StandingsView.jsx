@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTournament } from '../../context/TournamentContext';
 import { formatMatchDate } from '../../utils/scheduler6';
 import { EXTRA_POINTS, TEAM_EXTRAS } from '../../utils/teamBonus';
+import { TeamLogo } from '../../components/TeamLogo';
 import {
   Award,
   Trophy,
@@ -98,11 +99,7 @@ export const StandingsView = () => {
                     className="podium-avatar"
                     style={{ background: second.team.color || '#94a3b8', overflow: 'hidden' }}
                   >
-                    {second.team.logoUrl ? (
-                      <img src={second.team.logoUrl} alt={second.team.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      second.team.logoText || '2'
-                    )}
+                    <TeamLogo team={second.team} size="100%" fallback="2" />
                   </div>
                   <div className="podium-name">{second.team.name}</div>
                   <div className="podium-points">{second.totalPoints} PTS</div>
@@ -115,14 +112,10 @@ export const StandingsView = () => {
                 <div className="podium-step podium-1">
                   <div
                     className="podium-avatar"
-                    style={{ background: first.team.color || '#eab308', overflow: 'hidden' }}
+                    style={{ background: first.team.color || '#eab308' }}
                   >
                     <span className="podium-crown">👑</span>
-                    {first.team.logoUrl ? (
-                      <img src={first.team.logoUrl} alt={first.team.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      first.team.logoText || '1'
-                    )}
+                    <TeamLogo team={first.team} size="100%" fallback="1" />
                   </div>
                   <div className="podium-name">{first.team.name}</div>
                   <div className="podium-points" style={{ color: '#facc15', fontSize: '1.05rem' }}>
@@ -139,11 +132,7 @@ export const StandingsView = () => {
                     className="podium-avatar"
                     style={{ background: third.team.color || '#b45309', overflow: 'hidden' }}
                   >
-                    {third.team.logoUrl ? (
-                      <img src={third.team.logoUrl} alt={third.team.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      third.team.logoText || '3'
-                    )}
+                    <TeamLogo team={third.team} size="100%" fallback="3" />
                   </div>
                   <div className="podium-name">{third.team.name}</div>
                   <div className="podium-points">{third.totalPoints} PTS</div>
@@ -204,11 +193,7 @@ export const StandingsView = () => {
                               boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
                             }}
                           >
-                            {row.team.logoUrl ? (
-                              <img src={row.team.logoUrl} alt={row.team.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            ) : (
-                              row.team.logoText || '🛡️'
-                            )}
+                            <TeamLogo team={row.team} size="100%" fallback="🛡️" />
                           </div>
                           <div>
                             <div style={{ fontWeight: 800, color: '#fff', fontSize: '1rem' }}>
@@ -286,7 +271,9 @@ export const StandingsView = () => {
                     color: isSelected ? '#fff' : 'var(--text-secondary)',
                     border: isSelected ? 'none' : '1px solid var(--border-color)',
                     borderRadius: '20px',
-                    padding: '0.45rem 1.1rem'
+                    padding: '0.45rem 1.1rem',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0
                   }}
                   onClick={() => setSelectedCatId(cat.id)}
                 >
@@ -324,7 +311,7 @@ export const StandingsView = () => {
                         className="podium-avatar"
                         style={{ background: catSecond.team.color || '#94a3b8' }}
                       >
-                        {catSecond.team.logoText || '2'}
+                        <TeamLogo team={catSecond.team} size="100%" fallback="2" />
                       </div>
                       <div className="podium-name">{catSecond.team.name}</div>
                       <div className="podium-points">{catSecond.points} PTS</div>
@@ -340,7 +327,7 @@ export const StandingsView = () => {
                         style={{ background: catFirst.team.color || '#eab308' }}
                       >
                         <span className="podium-crown">👑</span>
-                        {catFirst.team.logoText || '1'}
+                        <TeamLogo team={catFirst.team} size="100%" fallback="1" />
                       </div>
                       <div className="podium-name">{catFirst.team.name}</div>
                       <div className="podium-points" style={{ color: '#facc15', fontSize: '1.05rem' }}>
@@ -357,7 +344,7 @@ export const StandingsView = () => {
                         className="podium-avatar"
                         style={{ background: catThird.team.color || '#b45309' }}
                       >
-                        {catThird.team.logoText || '3'}
+                        <TeamLogo team={catThird.team} size="100%" fallback="3" />
                       </div>
                       <div className="podium-name">{catThird.team.name}</div>
                       <div className="podium-points">{catThird.points} PTS</div>
@@ -409,6 +396,7 @@ export const StandingsView = () => {
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                                 <div
                                   style={{
+                                    flexShrink: 0,
                                     width: '36px',
                                     height: '36px',
                                     borderRadius: 'var(--radius-sm)',
@@ -421,7 +409,7 @@ export const StandingsView = () => {
                                     boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
                                   }}
                                 >
-                                  {row.team.logoText || '🛡️'}
+                                  <TeamLogo team={row.team} size="100%" fallback="🛡️" />
                                 </div>
                                 <div>
                                   <div style={{ fontWeight: 800, color: '#fff', fontSize: '1rem' }}>
@@ -597,7 +585,7 @@ export const StandingsView = () => {
                                 flexShrink: 0
                               }}
                             >
-                              {team1?.logoText || '🛡️'}
+                              <TeamLogo team={team1} size="100%" fallback="🛡️" />
                             </div>
                             <div style={{ minWidth: 0 }}>
                               <div style={{ fontWeight: t1Won ? 800 : 600, color: t1Won ? '#2dd4bf' : '#fff', fontSize: '0.92rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
@@ -661,7 +649,7 @@ export const StandingsView = () => {
                                 flexShrink: 0
                               }}
                             >
-                              {team2?.logoText || '🛡️'}
+                              <TeamLogo team={team2} size="100%" fallback="🛡️" />
                             </div>
                             <div style={{ minWidth: 0 }}>
                               <div style={{ fontWeight: t2Won ? 800 : 600, color: t2Won ? '#2dd4bf' : '#fff', fontSize: '0.92rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
