@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { useOnline } from '../online/OnlineContext';
+import { useTournamentSync } from '../online/useTournamentSync';
 import {
   initialTeams,
   initialCategories,
@@ -11,9 +13,11 @@ import {
 import {
   createDefaultBestOf3Games,
   normalizeMatchBestOf3,
-  isMatchLineupComplete
+  isMatchLineupComplete,
+  getLineupPhase
 } from '../utils/lineupRules6';
 import { buildSchedule } from '../utils/scheduler6';
+import { calcGroupStandings } from '../utils/standings6';
 import { generatePersonName, categoryAthleteGenders } from '../utils/sampleNames';
 
 
@@ -75,6 +79,36 @@ export const TournamentProvider = ({ children }) => {
   const [assignCourtData, setAssignCourtData] = useState(null); // { matchId, courtId }
   const [teamManageCategoryModal, setTeamManageCategoryModal] = useState(null); // teamId
   const [coachLineupMatch, setCoachLineupMatch] = useState(null); // match to edit coach lineup for 6 athletes
+
+  // Dados online: grava no servidor e recebe as escalações enviadas pelas equipes
+  const online = useOnline();
+  const syncState = useMemo(
+    () => ({ teams, categories, athletes, courts, matches, scoringRules, scheduleConfig }),
+    [teams, categories, athletes, courts, matches, scoringRules, scheduleConfig]
+  );
+  const applyRemoteState = useCallback((next) => {
+    if (next.teams) setTeams(next.teams);
+    if (next.categories) setCategories(next.categories);
+    if (next.athletes) setAthletes(next.athletes);
+    if (next.courts) setCourts(next.courts);
+    if (next.matches) setMatches(next.matches);
+    if (next.scoringRules) setScoringRules(next.scoringRules);
+    if (next.scheduleConfig) setScheduleConfig(next.scheduleConfig);
+  }, []);
+  const sync = useTournamentSync({
+    enabled: online.mode === 'admin',
+    storageKey: STORAGE_KEY,
+    state: syncState,
+    applyState: applyRemoteState,
+    onSessionExpired: online.sessionExpired
+  });
+
+  // Liberar (open = true) ou encerrar a escalação das equipes nos jogos indicados
+  const setLineupWindow = (matchIds, open) => {
+    setMatches((prev) =>
+      prev.map((m) => (matchIds.includes(m.id) ? { ...m, lineupOpen: open ? getLineupPhase(m) : null } : m))
+    );
+  };
 
   // Salvar Escalação do Confronto em Melhor de 3 Jogos
   const saveMatchLineup = (matchId, {
@@ -1175,92 +1209,7 @@ export const TournamentProvider = ({ children }) => {
   };
 
   // Calcular Tabela de Classificação de um Grupo
-  const getGroupStandings = (catId, groupName) => {
-    const groupMatches = matches.filter(
-      (m) => m.categoryId === catId && m.stage === 'grupo' && m.groupName === groupName
-    );
-
-    // Identify teams in this group
-    const teamMap = {};
-    groupMatches.forEach((m) => {
-      if (m.team1Id && !teamMap[m.team1Id]) {
-        const teamObj = teams.find((t) => t.id === m.team1Id);
-        if (teamObj) {
-          teamMap[m.team1Id] = {
-            team: teamObj,
-            matchesPlayed: 0,
-            wins: 0,
-            losses: 0,
-            gamesWon: 0,
-            gamesLost: 0,
-            gameDiff: 0,
-            points: 0
-          };
-        }
-      }
-      if (m.team2Id && !teamMap[m.team2Id]) {
-        const teamObj = teams.find((t) => t.id === m.team2Id);
-        if (teamObj) {
-          teamMap[m.team2Id] = {
-            team: teamObj,
-            matchesPlayed: 0,
-            wins: 0,
-            losses: 0,
-            gamesWon: 0,
-            gamesLost: 0,
-            gameDiff: 0,
-            points: 0
-          };
-        }
-      }
-    });
-
-    // Compute stats from finished matches
-    groupMatches.forEach((m) => {
-      if (m.status === 'encerrada' && m.winnerId) {
-        const t1 = teamMap[m.team1Id];
-        const t2 = teamMap[m.team2Id];
-        const g1 = Number(m.score?.gamesT1 ?? m.score?.set1?.[0] ?? 0);
-        const g2 = Number(m.score?.gamesT2 ?? m.score?.set1?.[1] ?? 0);
-
-        if (t1) {
-          t1.matchesPlayed += 1;
-          t1.gamesWon += g1;
-          t1.gamesLost += g2;
-          if (m.winnerId === m.team1Id) {
-            t1.wins += 1;
-            t1.points += 3;
-          } else {
-            t1.losses += 1;
-          }
-        }
-
-        if (t2) {
-          t2.matchesPlayed += 1;
-          t2.gamesWon += g2;
-          t2.gamesLost += g1;
-          if (m.winnerId === m.team2Id) {
-            t2.wins += 1;
-            t2.points += 3;
-          } else {
-            t2.losses += 1;
-          }
-        }
-      }
-    });
-
-    // Calculate gameDiff
-    Object.values(teamMap).forEach((item) => {
-      item.gameDiff = item.gamesWon - item.gamesLost;
-    });
-
-    // Sort order: Wins desc, gameDiff desc, gamesWon desc
-    return Object.values(teamMap).sort((a, b) => {
-      if (b.wins !== a.wins) return b.wins - a.wins;
-      if (b.gameDiff !== a.gameDiff) return b.gameDiff - a.gameDiff;
-      return b.gamesWon - a.gamesWon;
-    });
-  };
+  const getGroupStandings = (catId, groupName) => calcGroupStandings(matches, teams, catId, groupName);
 
   // Avançar Classificados (Top 2 de cada grupo) para o Mata-Mata
   const advanceGroupQualifiersToKnockout = (catId) => {
@@ -1811,6 +1760,8 @@ export const TournamentProvider = ({ children }) => {
         coachLineupMatch,
         setCoachLineupMatch,
         saveMatchLineup,
+        setLineupWindow,
+        sync,
         updateSeriesGameScore,
 
         resetToDefault,

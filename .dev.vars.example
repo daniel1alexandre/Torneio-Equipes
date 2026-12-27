@@ -1,0 +1,2 @@
+# Copie para .dev.vars. Senha de teste, usada só no seu computador (mínimo 8 caracteres)
+ADMIN_PASSWORD=teste-local-123

@@ -1,6 +1,8 @@
 import React from 'react';
 import { useTournament } from '../context/TournamentContext';
 import { useTournament4 } from '../context/Tournament4Context';
+import { useOnline } from '../online/OnlineContext';
+import { OnlineStatus } from './OnlineStatus';
 import {
   LayoutGrid,
   Calendar,
@@ -10,7 +12,8 @@ import {
   Award,
   Sliders,
   Home,
-  Swords
+  Swords,
+  UserCheck
 } from 'lucide-react';
 
 // Abas de cada modalidade (mesma estrutura de navegação da Copa das Federações)
@@ -23,6 +26,9 @@ const TABS_T6 = [
   { id: 'categories', label: 'Categorias', icon: Users },
   { id: 'rules', label: 'Regras & Pontuação', icon: Sliders }
 ];
+
+// Só aparece com o acesso online ativado
+const TAB_LINEUPS = { id: 'lineups', label: 'Acesso & Escalações', icon: UserCheck };
 
 const TABS_T4 = [
   { id: 'schedule', label: 'Programação', icon: Calendar },
@@ -38,12 +44,14 @@ export const Navbar = ({ tournamentMode, setTournamentMode }) => {
   const { activeTab: activeTab6, setActiveTab: setActiveTab6, matches: matches6 } = useTournament();
   const { activeTab4, setActiveTab4, ties: ties4 } = useTournament4();
 
+  const { isOnline } = useOnline();
+
   const liveCount6 = matches6.filter((m) => m.status === 'em_andamento').length;
   const liveCount4 = ties4.filter((t) => t.status === 'em_andamento').length;
 
   const isT6 = tournamentMode === 'tournament6';
   const isT4 = tournamentMode === 'tournament4';
-  const tabs = isT6 ? TABS_T6 : isT4 ? TABS_T4 : [];
+  const tabs = isT6 ? (isOnline ? [TABS_T6[0], TAB_LINEUPS, ...TABS_T6.slice(1)] : TABS_T6) : isT4 ? TABS_T4 : [];
   const activeTab = isT6 ? activeTab6 : activeTab4;
   const setActiveTab = isT6 ? setActiveTab6 : setActiveTab4;
   const liveCount = isT6 ? liveCount6 : liveCount4;
@@ -90,6 +98,7 @@ export const Navbar = ({ tournamentMode, setTournamentMode }) => {
             >
               🏆 <span>Torneio 4 Atletas</span>
             </button>
+            <OnlineStatus />
           </div>
         </div>
       </header>

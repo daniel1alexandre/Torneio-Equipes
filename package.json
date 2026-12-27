@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "npx --yes wrangler@4 d1 migrations apply torneio-equipes --local && npx --yes wrangler@4 dev --port 8799",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",

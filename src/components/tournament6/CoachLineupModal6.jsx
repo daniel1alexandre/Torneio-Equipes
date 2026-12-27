@@ -37,6 +37,7 @@ const CoachLineupModal6Content = ({ match }) => {
   const {
     setCoachLineupMatch,
     saveMatchLineup,
+    matches,
     teams,
     athletes,
     categories
@@ -153,6 +154,17 @@ const CoachLineupModal6Content = ({ match }) => {
 
   const handleSave = (e) => {
     e.preventDefault();
+
+    // Uma equipe pode ter enviado a escalação pelo celular com esta janela aberta
+    const current = matches.find((m) => m.id === match.id);
+    const lineupOf = (m, side) =>
+      JSON.stringify([m?.[`lineupTeam${side}Confirmed`] || false, ...[1, 2, 3].map((n) => m?.[`lineupGame${n}`]?.[`t${side}Players`] || '')]);
+    const changed = [team1, team2].filter((_, i) => lineupOf(current, i + 1) !== lineupOf(match, i + 1));
+    if (changed.length > 0) {
+      alert(`${changed.map((t) => t?.name).join(' e ')} acabou de enviar a escalação pelo celular. Abra a janela de novo para ver antes de salvar.`);
+      setCoachLineupMatch(null);
+      return;
+    }
 
     // Cada equipe confirma a sua escalação; só a equipe confirmada passa pelas regras
     if (!t1Confirmed && !t2Confirmed) {

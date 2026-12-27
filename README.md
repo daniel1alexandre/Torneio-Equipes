@@ -16,7 +16,7 @@ npm run lint      # verificação com oxlint
 npm run deploy    # build + publicação manual no Cloudflare
 ```
 
-Os dados ficam salvos no `localStorage` do navegador.
+O torneio de **6 atletas** fica no banco online (veja *Acesso online*), com cópia no navegador do administrador. O de **4 atletas** fica só no `localStorage` do navegador.
 
 ### 🌐 Site publicado
 
@@ -25,6 +25,30 @@ Os dados ficam salvos no `localStorage` do navegador.
 O repositório está ligado ao Cloudflare (Workers Builds): **cada push no `main` gera o build e publica o site automaticamente**. A configuração fica em `wrangler.jsonc`.
 
 Para publicar manualmente do seu computador use `npm run deploy` (requer `npx wrangler login` uma vez por computador).
+
+### 🔐 Acesso online (administrador e equipes)
+
+| Quem | Como entra | O que pode |
+| --- | --- | --- |
+| **Administrador** | Senha | Tudo: jogos, placares, escalações, códigos das equipes. |
+| **Equipe** | Escolhe a equipe + código de 6 caracteres | Ver os próprios jogos, quadras e classificação, e enviar a própria escalação **quando liberada**. |
+
+- **Códigos:** menu **Acesso & Escalações → Gerar códigos**. *Copiar convite* copia o link e o código para enviar ao capitão. Trocar o código derruba quem já tinha entrado.
+- **Liberar / Encerrar:** por jogo ou pela categoria inteira. Depois de encerrar, ou quando o jogo começa, a equipe não muda mais nada; o administrador continua podendo. O 3º jogo (1x1) precisa ser liberado de novo.
+- A equipe nunca recebe a escalação do adversário. Todas as regras são conferidas no servidor (`worker/index.js`).
+- Sem internet, o administrador continua trabalhando e as mudanças são enviadas quando a conexão volta.
+
+**Ativar ou trocar a senha do administrador** (mínimo 8 caracteres; a senha é digitada quando o comando pedir e não fica no código):
+
+```bash
+npx wrangler@4 secret put ADMIN_PASSWORD --name torneio-equipes
+```
+
+Enquanto não houver senha, o app funciona só no navegador, sem login.
+
+**Banco (Cloudflare D1):** as tabelas ficam em `migrations/`. Ao criar uma migração nova: `npx wrangler@4 d1 migrations apply torneio-equipes --remote`.
+
+**Desenvolvimento:** copie `.dev.vars.example` para `.dev.vars`, rode `npm run build` uma vez e deixe `npm run dev:api` aberto junto com o `npm run dev`.
 
 ---
 
@@ -89,7 +113,10 @@ Regras do gerador:
 ## 📁 Estrutura do Projeto
 
 ```
+worker/index.js                # API: login, permissões e gravação no banco
+migrations/                    # Tabelas do banco D1
 src/
+├── online/                    # Login e sincronização com o servidor
 ├── App.jsx                    # Alterna entre Início, Torneio 6 e Torneio 4
 ├── index.css                  # Design system (paleta Oceano & Sol)
 ├── components/

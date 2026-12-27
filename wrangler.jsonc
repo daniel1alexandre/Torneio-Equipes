@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "torneio-equipes",
+  "main": "./worker/index.js",
   "compatibility_date": "2026-12-08",
   "observability": {
     "enabled": true
@@ -8,6 +9,15 @@
   // Site estático gerado pelo Vite (npm run build) servido pelo Cloudflare
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Banco com os dados do torneio, códigos das equipes e sessões (tabelas em ./migrations)
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "torneio-equipes",
+      "database_id": "8c455d47-46ff-47d2-9a30-2f4011191a98"
+    }
+  ]
 }

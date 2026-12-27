@@ -2,6 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { TournamentProvider, useTournament } from './context/TournamentContext';
 import { Tournament4Provider, useTournament4 } from './context/Tournament4Context';
 import { Navbar } from './components/Navbar';
+import { FirstUpload } from './components/OnlineStatus';
+
+// Acesso online: login do administrador e das equipes
+import { OnlineProvider, useOnline } from './online/OnlineContext';
+import { EntryShell, LoginView, OfflineView } from './views/LoginView';
+import { TeamPortalView } from './views/TeamPortalView';
+import { LineupControlView } from './views/tournament6/LineupControlView';
 
 // Views - Torneio 6 Atletas (Existentes)
 import { CourtsView } from './views/tournament6/CourtsView';
@@ -60,6 +67,8 @@ const TournamentAppContent = () => {
         return <CategoriesView />;
       case 'rules':
         return <RulesSettingsView />;
+      case 'lineups':
+        return <LineupControlView />;
       default:
         return <ScheduleView />;
     }
@@ -119,6 +128,8 @@ const TournamentAppContent = () => {
         </>
       )}
 
+      <FirstUpload />
+
       {/* Rodapé Oficial */}
       <footer
         style={{
@@ -145,13 +156,27 @@ const TournamentAppContent = () => {
   );
 };
 
-export function App() {
+// Escolhe a tela conforme quem entrou. 'local' = acesso online não ativado: app completo só neste aparelho.
+const AppByRole = () => {
+  const { mode } = useOnline();
+  if (mode === 'loading') return <EntryShell>Carregando...</EntryShell>;
+  if (mode === 'offline') return <OfflineView />;
+  if (mode === 'login') return <LoginView />;
+  if (mode === 'team') return <TeamPortalView />;
   return (
     <TournamentProvider>
       <Tournament4Provider>
         <TournamentAppContent />
       </Tournament4Provider>
     </TournamentProvider>
+  );
+};
+
+export function App() {
+  return (
+    <OnlineProvider>
+      <AppByRole />
+    </OnlineProvider>
   );
 }
 

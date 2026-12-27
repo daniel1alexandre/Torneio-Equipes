@@ -293,3 +293,34 @@ export const normalizeMatchBestOf3 = (m) => {
   };
 };
 
+
+/**
+ * O que pode ser escalado agora neste confronto:
+ * 'g12' = 1º e 2º jogo (antes de começar), 'g3' = desempate (série 1x1), null = nada.
+ */
+export const getLineupPhase = (m) => {
+  if (!m?.team1Id || !m?.team2Id || m.status === 'encerrada') return null;
+  const started = (g) => g?.status === 'em_andamento' || g?.status === 'encerrada';
+  if (m.seriesScore?.winsT1 === 1 && m.seriesScore?.winsT2 === 1) return started(m.games?.[2]) ? null : 'g3';
+  if (m.status === 'em_andamento' || started(m.games?.[0]) || started(m.games?.[1])) return null;
+  return 'g12';
+};
+
+// lineupOpen guarda a fase liberada pelo administrador. Quando o jogo começa a fase muda,
+// e a liberação antiga deixa de valer sozinha.
+export const isLineupOpen = (m) => !!m?.lineupOpen && m.lineupOpen === getLineupPhase(m);
+
+// Grava a escalação de uma equipe (side 1 ou 2) sem tocar na adversária. pairs: ['A & B', 'C & D'] ou ['A & B'] no 3º jogo
+export const applyTeamLineup = (m, side, phase, pairs) => {
+  const orders = phase === 'g3' ? [3] : [1, 2];
+  const next = { ...m, [`lineupTeam${side}Confirmed`]: true };
+  orders.forEach((order, i) => {
+    next[`lineupGame${order}`] = { ...m[`lineupGame${order}`], [`t${side}Players`]: pairs[i] };
+  });
+  next.games = (m.games || createDefaultBestOf3Games(m.id)).map((g) => {
+    const i = orders.indexOf(g.order);
+    return i < 0 ? g : { ...g, [`team${side}Players`]: pairs[i] };
+  });
+  if (phase !== 'g3') next[`team${side}Players`] = `J1: ${pairs[0]} | J2: ${pairs[1]}`;
+  return next;
+};
