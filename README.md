@@ -1,6 +1,6 @@
-# DB Eventos — Gerenciador de Torneio de Equipes (Beach Tennis & Padel)
+# DB Eventos — Gerenciador de Torneio de Equipes (Beach Tennis, Padel & Futevôlei)
 
-Aplicativo web para organizar torneios **inter-equipes** em dois formatos: **6 atletas** (duplas por categoria, grupos + mata-mata) e **4 atletas** (2 homens + 2 mulheres, eliminatória simples com 5 disputas por confronto). Visual alinhado à identidade da **Copa das Federações**.
+Aplicativo web para organizar torneios **inter-equipes** em três formatos: **6 atletas** (duplas por categoria, grupos + mata-mata) e **4 atletas** (2 homens + 2 mulheres, eliminatória simples com 5 disputas por confronto) e **futevôlei** (6 ou 9 equipes, 2 duplas por categoria). Visual alinhado à identidade da **Copa das Federações**.
 
 ---
 
@@ -16,7 +16,7 @@ npm run lint      # verificação com oxlint
 npm run deploy    # build + publicação manual no Cloudflare
 ```
 
-O torneio de **6 atletas** fica no banco online (veja *Acesso online*), com cópia no navegador do administrador. O de **4 atletas** também fica no banco online e é usado só pelo administrador.
+Os torneios de **6 atletas** e de **futevôlei** ficam no banco online (veja *Acesso online*), com cópia no navegador do administrador. O de **4 atletas** também fica no banco online e é usado só pelo administrador.
 
 ### 🌐 Site publicado
 
@@ -68,6 +68,13 @@ Enquanto não houver senha, o app funciona só no navegador, sem login.
 - Eliminatória simples com 5 disputas por confronto (Dupla Masc, Dupla Fem, Mista, Simples Masc, Simples Fem).
 - Escalação prévia obrigatória pelo capitão/técnico.
 - Confrontos & súmulas, quadras ao vivo e classificação geral.
+
+### 🏐 Futevôlei
+- **6 ou 9 equipes** (botões no menu *Equipes*) e 7 categorias prontas: Iniciante Masculino, Feminino e Mista; Estreante Masculina, Feminina e Mista; Kids.
+- Cada equipe tem **2 duplas por categoria**. Cada dupla joga separada na tabela e as duas somam pontos para a equipe. Atletas a mais ficam como reservas.
+- Jogo em **set único de 18 pontos**, com 2 de vantagem.
+- **Formato do sorteio** (menu *Chaveamento*): grupos de 3 duplas com quartas de final, ou grupos de 6 duplas com semifinais. Duplas da mesma equipe não caem no mesmo grupo.
+- Usa as mesmas telas do torneio de 6 atletas; o que muda está em `src/data/sports.js` e `src/utils/futevolei.js`.
 
 ### 📋 Torneio Padrão (exemplo)
 Ao abrir o sistema pela primeira vez, o torneio de 6 atletas já vem preenchido:

@@ -3,6 +3,7 @@ import { Award, Calendar, CheckCircle2, ClipboardList, LogOut, MapPin, Send, Wif
 import { api } from '../online/api';
 import { useOnline } from '../online/OnlineContext';
 import { getAutoLineupGame3, validateTeamLineup } from '../utils/lineupRules6';
+import { validatePair } from '../utils/futevolei';
 import { formatMatchDate } from '../utils/scheduler6';
 
 // Conferência periódica: rara com a conexão ao vivo, frequente sem ela
@@ -21,6 +22,9 @@ const splitPair = (pair) => {
 
 const whenText = (m) => [formatMatchDate(m.date), m.time].filter(Boolean).join(' • ') || 'Horário a definir';
 
+// No futevôlei mostra qual dupla da equipe joga
+const titleOf = (m) => (m.pair ? `Dupla ${m.pair} x ${m.opponent.name}` : `x ${m.opponent.name}`);
+
 const MatchCard = ({ match, onLineup }) => {
   const status = STATUS[match.status] || { label: 'Agendado', className: '' };
   const played = match.games.filter((g) => g.status === 'encerrada' || g.status === 'em_andamento');
@@ -32,7 +36,7 @@ const MatchCard = ({ match, onLineup }) => {
           {match.won === null ? status.label : match.won ? 'Vitória' : 'Derrota'}
         </span>
       </div>
-      <h3>x {match.opponent.name}</h3>
+      <h3>{titleOf(match)}</h3>
       <p className="portal-meta">{match.phase}</p>
       <p className="portal-meta">
         <Calendar size={14} /> {whenText(match)}
@@ -40,6 +44,13 @@ const MatchCard = ({ match, onLineup }) => {
       <p className="portal-meta">
         <MapPin size={14} /> {match.court || 'Quadra a definir'}
       </p>
+      {match.points && match.status !== 'agendada' && match.status !== 'pendente' && (
+        <div className="portal-score">
+          <strong>
+            {match.points[0]} x {match.points[1]}
+          </strong>
+        </div>
+      )}
       {played.length > 0 && (
         <div className="portal-score">
           <strong>
@@ -54,7 +65,7 @@ const MatchCard = ({ match, onLineup }) => {
       )}
       {match.lineup.some(Boolean) && (
         <ul className="portal-lineup">
-          {match.lineup.map((pair, i) => pair && <li key={i}>{i + 1}º jogo: {pair}</li>)}
+          {match.lineup.map((pair, i) => pair && <li key={i}>{match.single ? 'Dupla' : `${i + 1}º jogo`}: {pair}</li>)}
         </ul>
       )}
       {match.lineupOpen && (
@@ -69,8 +80,11 @@ const MatchCard = ({ match, onLineup }) => {
 
 const LineupForm = ({ match, athletes, onSubmit }) => {
   const isDecider = match.lineupOpen === 'g3';
+  const isSingle = match.lineupOpen === 'g1';
   const saved = match.lineup.map(splitPair);
   const [pairs, setPairs] = useState(() => {
+    // Futevôlei: já vem com a escalação enviada ou com os titulares da dupla
+    if (isSingle) return [match.lineupConfirmed ? saved[0] : [match.options[0] || '', match.options[1] || '']];
     if (!isDecider) return [saved[0], saved[1]];
     if (saved[2][0]) return [saved[2]];
     const auto = getAutoLineupGame3(athletes, { p1: saved[0][0], p2: saved[0][1] }, { p1: saved[1][0], p2: saved[1][1] });
@@ -88,7 +102,12 @@ const LineupForm = ({ match, athletes, onSubmit }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const asGame = ([p1, p2]) => ({ p1, p2 });
-    const check = validateTeamLineup({
+    const pairError = isSingle && validatePair(pairs[0], match.options);
+    if (pairError) {
+      setFeedback({ ok: false, text: pairError });
+      return;
+    }
+    const check = isSingle ? { isValid: true } : validateTeamLineup({
       allTeamAthletes: athletes,
       g1: asGame(isDecider ? saved[0] : pairs[0]),
       g2: asGame(isDecider ? saved[1] : pairs[1]),
@@ -101,7 +120,7 @@ const LineupForm = ({ match, athletes, onSubmit }) => {
     }
     setSending(true);
     try {
-      await onSubmit({ matchId: match.id, phase: match.lineupOpen, pairs });
+      await onSubmit({ matchId: match.id, side: match.side, phase: match.lineupOpen, pairs });
       setFeedback({ ok: true, text: 'Escalação enviada! Você pode mudar até a organização encerrar.' });
     } catch (err) {
       setFeedback({ ok: false, text: err.message });
@@ -119,12 +138,12 @@ const LineupForm = ({ match, athletes, onSubmit }) => {
           </span>
         )}
       </div>
-      <h3>x {match.opponent.name}</h3>
+      <h3>{titleOf(match)}</h3>
       <p className="portal-meta">
         <Calendar size={14} /> {whenText(match)} • {match.court || 'Quadra a definir'}
       </p>
       {pairs.map((pair, game) => {
-        const title = isDecider ? '3º jogo (desempate)' : `${game + 1}º jogo`;
+        const title = isSingle ? `Dupla ${match.pair}` : isDecider ? '3º jogo (desempate)' : `${game + 1}º jogo`;
         return (
           <fieldset key={title}>
             <legend>{title}</legend>
@@ -164,7 +183,7 @@ const StandingsTable = ({ table }) => (
     <table className="portal-table">
       <thead>
         <tr>
-          <th>Equipe</th>
+          <th>{table.rows.some((r) => r.name.includes(' • Dupla ')) ? 'Dupla' : 'Equipe'}</th>
           <th title="Jogos">J</th>
           <th title="Vitórias">V</th>
           <th title="Derrotas">D</th>
@@ -200,10 +219,12 @@ export const TeamPortalView = () => {
   const [tab, setTab] = useState('jogos');
   const [categoryId, setCategoryId] = useState('all');
   const rev = useRef(null);
+  const scope = useRef(null); // torneio desta equipe
 
   const receive = useCallback((next) => {
     if (rev.current !== null && next.rev < rev.current) return; // resposta antiga chegou depois da nova
     rev.current = next.rev;
+    scope.current = next.scope;
     setData(next);
   }, []);
 
@@ -221,7 +242,7 @@ export const TeamPortalView = () => {
   useEffect(() => {
     refresh();
     return onLive((message) => {
-      if (message.scope && (message.scope !== 't6' || message.rev === rev.current)) return;
+      if (message.scope && ((scope.current && message.scope !== scope.current) || message.rev === rev.current)) return;
       refresh();
     });
   }, [refresh, onLive]);
@@ -304,11 +325,11 @@ export const TeamPortalView = () => {
           <>
             {upcoming.length + finished.length === 0 && <p className="portal-empty">Os jogos ainda não foram definidos.</p>}
             {upcoming.map((m) => (
-              <MatchCard key={m.id} match={m} onLineup={() => setTab('escalacao')} />
+              <MatchCard key={`${m.id}-${m.side}`} match={m} onLineup={() => setTab('escalacao')} />
             ))}
             {finished.length > 0 && <h2>Encerrados</h2>}
             {finished.map((m) => (
-              <MatchCard key={m.id} match={m} />
+              <MatchCard key={`${m.id}-${m.side}`} match={m} />
             ))}
           </>
         )}
@@ -326,7 +347,7 @@ export const TeamPortalView = () => {
           <>
             {open.length === 0 && <p className="portal-empty">Nenhuma escalação liberada agora. Quando a organização liberar, ela aparece aqui.</p>}
             {open.map((m) => (
-              <LineupForm key={`${m.id}-${m.lineupOpen}`} match={m} athletes={data.athletes.filter((a) => a.categoryId === m.categoryId)} onSubmit={submitLineup} />
+              <LineupForm key={`${m.id}-${m.side}-${m.lineupOpen}`} match={m} athletes={m.options ? m.options.map((name) => ({ name })) : data.athletes.filter((a) => a.categoryId === m.categoryId)} onSubmit={submitLineup} />
             ))}
           </>
         )}

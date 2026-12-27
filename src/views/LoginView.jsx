@@ -8,7 +8,7 @@ export const EntryShell = ({ children }) => (
   <main className="entry-shell">
     <img src="/db-logo.jpg" alt="DB Eventos" className="entry-logo" />
     <h1>DB Eventos</h1>
-    <p className="entry-sub">Torneio de Equipes • Beach Tennis & Padel</p>
+    <p className="entry-sub">Torneio de Equipes • Beach Tennis, Padel & Futevôlei</p>
     {children}
   </main>
 );
@@ -82,10 +82,16 @@ export const LoginView = () => {
             <label htmlFor="login-team">Sua equipe</label>
             <select id="login-team" required className="form-control" value={teamId} onChange={(e) => setTeamId(e.target.value)}>
               <option value="">Escolha a equipe</option>
-              {teams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
+              {[...new Set(teams.map((t) => t.tournament))].map((tournament) => (
+                <optgroup key={tournament} label={tournament}>
+                  {teams
+                    .filter((t) => t.tournament === tournament)
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                </optgroup>
               ))}
             </select>
           </div>

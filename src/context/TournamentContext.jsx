@@ -1,32 +1,42 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useTournamentSync } from '../online/useTournamentSync';
-import {
-  initialTeams,
-  initialCategories,
-  initialAthletes,
-  initialCourts,
-  initialMatches,
-  initialScoringRules
-} from '../data/mockTournament';
+import { SPORTS } from '../data/sports';
+import { TEAM_COUNTS, presetTeamsFv } from '../data/mockFutevolei';
 
 import {
   createDefaultBestOf3Games,
   normalizeMatchBestOf3,
   isMatchLineupComplete,
-  getLineupPhase
+  getLineupPhase,
+  applyTeamLineup
 } from '../utils/lineupRules6';
 import { buildSchedule } from '../utils/scheduler6';
 import { calcGroupStandings } from '../utils/standings6';
 import { clearExtras, getExtraPoints } from '../utils/teamBonus';
-import { generatePersonName, categoryAthleteGenders } from '../utils/sampleNames';
+import { generatePersonName, categoryAthleteGenders, futevoleiPairGenders } from '../utils/sampleNames';
+import { PAIRS, entryPair, entryTeamId, isAthleteOf, pairEntrants } from '../utils/entrants';
+import { isFinalPhase, isQuarterPhase, isThirdPhase } from '../utils/phases';
+import { buildFutevoleiMatches, describeQualifiers, finishFutevoleiMatch, getQualifiers, groupSizeOf } from '../utils/futevolei';
 
+// Um contexto por torneio: os dois ficam abertos ao mesmo tempo, cada um com seus dados
+const Contexts = { t6: createContext(), fv: createContext() };
+const ActiveSport = createContext('t6');
 
-const TournamentContext = createContext();
+/** Define qual torneio as telas dentro dele mostram. */
+export const ActiveSportProvider = ActiveSport.Provider;
 
-// v3: torneio padrão com 6 equipes e 12 categorias (Masculino/Feminino/Mista A–D)
-const STORAGE_KEY = 'arenamaster_tournament_data_v3';
+export const TournamentProvider = ({ sportId = 't6', children }) => {
+  const sport = SPORTS[sportId];
+  const { isFutevolei, storageKey: STORAGE_KEY } = sport;
+  const {
+    teams: initialTeams,
+    categories: initialCategories,
+    athletes: initialAthletes,
+    courts: initialCourts,
+    matches: initialMatches,
+    scoringRules: initialScoringRules
+  } = sport.initial;
 
-export const TournamentProvider = ({ children }) => {
   // State
   const [teams, setTeams] = useState(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY}_teams`);
@@ -61,15 +71,11 @@ export const TournamentProvider = ({ children }) => {
 
   const [scheduleConfig, setScheduleConfig] = useState(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY}_scheduleConfig`);
-    return saved
-      ? JSON.parse(saved)
-      : {
-          courtCount: 4,
-          matchDuration: 45,
-          startTime: '08:00',
-          endTime: '20:00'
-        };
+    return saved ? JSON.parse(saved) : sport.initial.scheduleConfig;
   });
+
+  // Quem disputa os jogos: a equipe (6 atletas) ou cada dupla da equipe (futevôlei)
+  const entrants = useMemo(() => (isFutevolei ? pairEntrants(teams) : teams), [isFutevolei, teams]);
 
   const [activeTab, setActiveTab] = useState('schedule');
   const [selectedCategoryId, setSelectedCategoryId] = useState(categories[0]?.id || 'cat-1');
@@ -95,7 +101,7 @@ export const TournamentProvider = ({ children }) => {
     if (next.scheduleConfig) setScheduleConfig(next.scheduleConfig);
   }, []);
   const sync = useTournamentSync({
-    scope: 't6',
+    scope: sportId,
     storageKey: STORAGE_KEY,
     state: syncState,
     applyState: applyRemoteState
@@ -105,6 +111,15 @@ export const TournamentProvider = ({ children }) => {
   const setLineupWindow = (matchIds, open) => {
     setMatches((prev) =>
       prev.map((m) => (matchIds.includes(m.id) ? { ...m, lineupOpen: open ? getLineupPhase(m) : null } : m))
+    );
+  };
+
+  // Futevôlei: salva a dupla dos lados informados, ex.: { 1: ['Ana', 'Bia'], 2: [...] }
+  const savePairLineup = (matchId, pairs) => {
+    setMatches((prev) =>
+      prev.map((m) =>
+        m.id === matchId ? Object.entries(pairs).reduce((next, [side, pair]) => applyTeamLineup(next, Number(side), 'g1', [pair.join(' & ')]), m) : m
+      )
     );
   };
 
@@ -268,43 +283,50 @@ export const TournamentProvider = ({ children }) => {
     } catch {
       window.alert('Não foi possível salvar as equipes: o armazenamento do navegador está cheio. Use uma imagem de logo menor.');
     }
-  }, [teams]);
+  }, [teams, STORAGE_KEY]);
 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY}_categories`, JSON.stringify(categories));
-  }, [categories]);
+  }, [categories, STORAGE_KEY]);
 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY}_athletes`, JSON.stringify(athletes));
-  }, [athletes]);
+  }, [athletes, STORAGE_KEY]);
 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY}_courts`, JSON.stringify(courts));
-  }, [courts]);
+  }, [courts, STORAGE_KEY]);
 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY}_matches`, JSON.stringify(matches));
-  }, [matches]);
+  }, [matches, STORAGE_KEY]);
 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY}_scheduleConfig`, JSON.stringify(scheduleConfig));
-  }, [scheduleConfig]);
+  }, [scheduleConfig, STORAGE_KEY]);
 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY}_scoringRules`, JSON.stringify(scoringRules));
-  }, [scoringRules]);
+  }, [scoringRules, STORAGE_KEY]);
 
   // Team CRUD
   const addTeam = (team) => {
     const newTeam = {
       ...team,
-      id: `team-${Date.now()}`
+      id: `${sport.teamPrefix}-${Date.now()}`
     };
     setTeams((prev) => [...prev, newTeam]);
     return newTeam;
   };
 
   const updateTeam = (id, updatedFields) => {
+    // Nome novo: atualiza também os jogos já gerados
+    const oldName = teams.find((t) => t.id === id)?.name;
+    const newName = updatedFields.name;
+    if (oldName && newName && oldName !== newName) {
+      const rename = (m, side) => (entryTeamId(m[`team${side}Id`]) === id ? m[`team${side}Label`]?.replace(oldName, () => newName) : m[`team${side}Label`]);
+      setMatches((prev) => prev.map((m) => ({ ...m, team1Label: rename(m, 1), team2Label: rename(m, 2) })));
+    }
     setTeams((prev) =>
       prev.map((team) => (team.id === id ? { ...team, ...updatedFields } : team))
     );
@@ -314,6 +336,34 @@ export const TournamentProvider = ({ children }) => {
     setTeams((prev) => prev.filter((team) => team.id !== id));
     setAthletes((prev) => prev.filter((a) => a.teamId !== id));
   };
+
+  // Futevôlei: 6 ou 9 equipes. Os grupos dependem da quantidade, então os jogos são apagados
+  const setTeamCount = (count) => {
+    if (count === teams.length) return;
+    const removed = teams.slice(count);
+    const missing = Math.max(0, count - teams.length);
+    const added = presetTeamsFv.filter((p) => !teams.some((t) => t.id === p.id || t.name === p.name)).slice(0, missing);
+    const lines = [`Mudar de ${teams.length} para ${count} equipes?`];
+    if (removed.length) lines.push(`Saem do torneio, com os atletas: ${removed.map((t) => t.name).join(', ')}.`);
+    if (matches.length) lines.push(`Os ${matches.length} jogos já gerados são apagados: depois é só sortear de novo.`);
+    if ((removed.length || matches.length) && !window.confirm(lines.join('\n\n'))) return;
+    const keep = [...teams.slice(0, count), ...added];
+    setTeams(keep);
+    setAthletes((prev) => {
+      const kept = prev.filter((a) => !removed.some((t) => t.id === a.teamId));
+      // Só vêm com atletas de exemplo se o torneio ainda está com os nomes preenchidos
+      return kept.length ? [...kept, ...sampleAthletesFor(added, categories, kept)] : kept;
+    });
+    clearMatches();
+  };
+
+  const clearMatches = () => {
+    setMatches([]);
+    setCourts((prev) => prev.map((c) => ({ ...c, status: 'livre', currentMatchId: null, startTime: null })));
+  };
+
+  // Futevôlei: grupos de 3 ou de 6 duplas (vale para o próximo sorteio)
+  const setGroupFormat = (groupFormat) => setScheduleConfig((prev) => ({ ...prev, groupFormat }));
 
   // Category CRUD
   const addCategory = (category) => {
@@ -344,7 +394,12 @@ export const TournamentProvider = ({ children }) => {
       // sufixo aleatório evita IDs duplicados quando vários atletas são salvos no mesmo instante
       id: `ath-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     };
-    setAthletes((prev) => [...prev, newAthlete]);
+    setAthletes((prev) => {
+      if (!isFutevolei || 'pair' in athlete) return [...prev, newAthlete];
+      // Completa a Dupla 1, depois a Dupla 2; os demais entram como reservas
+      const pair = PAIRS.find((n) => prev.filter((a) => a.categoryId === athlete.categoryId && isAthleteOf(a, `${athlete.teamId}#${n}`)).length < 2);
+      return [...prev, { ...newAthlete, pair: pair || null }];
+    });
     return newAthlete;
   };
 
@@ -361,7 +416,7 @@ export const TournamentProvider = ({ children }) => {
     const escaped = oldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const re = new RegExp(`(^|: |& )${escaped}(?= &|$| \\|)`, 'g');
     const rename = (str) => (typeof str === 'string' ? str.replace(re, `$1${newName}`) : str);
-    const renameSide = (m, side) => (m[`team${side}Id`] === current.teamId);
+    const renameSide = (m, side) => entryTeamId(m[`team${side}Id`]) === current.teamId;
     setMatches((prev) =>
       prev.map((m) => {
         if (m.categoryId !== current.categoryId) return m;
@@ -397,28 +452,36 @@ export const TournamentProvider = ({ children }) => {
   const generateSampleAthletes = ({ teamIds, categoryIds } = {}) => {
     const targetTeams = teams.filter((t) => !teamIds || teamIds.includes(t.id));
     const targetCats = categories.filter((c) => !categoryIds || categoryIds.includes(c.id));
-    const usedNames = new Set(athletes.map((a) => a.name));
+    const created = sampleAthletesFor(targetTeams, targetCats, athletes);
+    if (created.length > 0) setAthletes((prev) => [...prev, ...created]);
+    return created.length;
+  };
+
+  const sampleAthletesFor = (targetTeams, targetCats, current) => {
+    const usedNames = new Set(current.map((a) => a.name));
     const created = [];
 
     targetTeams.forEach((team) => {
       targetCats.forEach((cat) => {
-        const existing = athletes.filter((a) => a.teamId === team.id && a.categoryId === cat.id);
-        const genders = categoryAthleteGenders(cat.gender);
-        for (let slot = existing.length; slot < genders.length; slot++) {
-          const name = generatePersonName(genders[slot], usedNames);
-          usedNames.add(name);
-          created.push({
-            id: `ath-${Date.now()}-${created.length}-${Math.random().toString(36).slice(2, 6)}`,
-            name,
-            teamId: team.id,
-            categoryId: cat.id
-          });
-        }
+        const fill = (existing, genders, extra) => {
+          for (let slot = existing.length; slot < genders.length; slot++) {
+            const name = generatePersonName(genders[slot], usedNames);
+            usedNames.add(name);
+            created.push({
+              id: `ath-${Date.now()}-${created.length}-${Math.random().toString(36).slice(2, 6)}`,
+              name,
+              teamId: team.id,
+              categoryId: cat.id,
+              ...extra
+            });
+          }
+        };
+        const inCategory = current.filter((a) => a.teamId === team.id && a.categoryId === cat.id);
+        if (isFutevolei) PAIRS.forEach((pair) => fill(inCategory.filter((a) => a.pair === pair), futevoleiPairGenders(cat.gender, pair), { pair }));
+        else fill(inCategory, categoryAthleteGenders(cat.gender), {});
       });
     });
-
-    if (created.length > 0) setAthletes((prev) => [...prev, ...created]);
-    return created.length;
+    return created;
   };
 
   /**
@@ -464,7 +527,7 @@ export const TournamentProvider = ({ children }) => {
     const target = matches.find((m) => m.id === matchId);
     if (target && target.team1Id && target.team2Id && target.status !== 'encerrada' && !isMatchLineupComplete(target)) {
       window.alert(
-        `Escalação pendente: ${target.team1Label || 'Equipe 1'} x ${target.team2Label || 'Equipe 2'}.\n\nAs duas equipes precisam escalar o 1º e o 2º jogo antes do confronto começar.`
+        `Escalação pendente: ${target.team1Label || 'Equipe 1'} x ${target.team2Label || 'Equipe 2'}.\n\n${isFutevolei ? 'As duas duplas precisam estar escaladas antes do jogo começar.' : 'As duas equipes precisam escalar o 1º e o 2º jogo antes do confronto começar.'}`
       );
       setCoachLineupMatch(target);
       return false;
@@ -691,6 +754,12 @@ export const TournamentProvider = ({ children }) => {
     const currentMatch = matches.find((m) => m.id === matchId);
     if (!currentMatch) return;
 
+    if (isFutevolei) {
+      setMatches((prev) => finishFutevoleiMatch({ matches: prev, matchId, winnerId, entrants, athletes }));
+      freeCourtOf(currentMatch);
+      return;
+    }
+
     const winnerTeam = teams.find((t) => t.id === winnerId);
     const winnerPlayers =
       winnerId === currentMatch.team1Id
@@ -902,7 +971,10 @@ export const TournamentProvider = ({ children }) => {
       return updated;
     });
 
-    // Free court
+    freeCourtOf(currentMatch);
+  };
+
+  const freeCourtOf = (currentMatch) => {
     if (currentMatch.courtId) {
       setCourts((prev) =>
         prev.map((c) =>
@@ -918,6 +990,8 @@ export const TournamentProvider = ({ children }) => {
   // LÓGICA DE SORTEIO E CHAVEAMENTO ALEATÓRIO (Fisher-Yates)
   // -------------------------------------------------------------
   const buildBracketMatchesForCategory = (catId) => {
+    if (isFutevolei) return buildFutevoleiMatches({ categoryId: catId, entrants, athletes, size: groupSizeOf(scheduleConfig) });
+
     const catAthletes = athletes.filter((a) => a.categoryId === catId);
     const uniqueTeamIds = [...new Set(catAthletes.map((a) => a.teamId))];
     let participatingTeams = teams.filter((t) => uniqueTeamIds.includes(t.id));
@@ -1208,7 +1282,21 @@ export const TournamentProvider = ({ children }) => {
   };
 
   // Calcular Tabela de Classificação de um Grupo
-  const getGroupStandings = (catId, groupName) => calcGroupStandings(matches, teams, catId, groupName);
+  const getGroupStandings = (catId, groupName) => calcGroupStandings(matches, entrants, catId, groupName);
+
+  // Quem está se classificando na categoria (ids) e a regra, para as tabelas dos grupos
+  const getQualification = (catId) => {
+    const groupMatches = matches.filter((m) => m.categoryId === catId && m.stage === 'grupo');
+    const names = [...new Set(groupMatches.map((m) => m.groupName))];
+    if (isFutevolei) {
+      const count = new Set(groupMatches.flatMap((m) => [m.team1Id, m.team2Id])).size;
+      return { ids: new Set(getQualifiers(matches, entrants, catId).map((r) => r.team.id)), rule: describeQualifiers(names.length, count) };
+    }
+    return {
+      ids: new Set(names.flatMap((name) => getGroupStandings(catId, name).slice(0, 2).map((r) => r.team.id))),
+      rule: 'Classificam os 2 primeiros'
+    };
+  };
 
   // Avançar Classificados (Top 2 de cada grupo) para o Mata-Mata
   const advanceGroupQualifiersToKnockout = (catId) => {
@@ -1340,27 +1428,26 @@ export const TournamentProvider = ({ children }) => {
         categoryResults: {}
       };
     });
+    // No futevôlei os resultados das duas duplas somam para a mesma equipe
+    const statsOf = (entryId) => teamStats[entryTeamId(entryId)];
+    const resultKey = (catId, entryId) => (entryPair(entryId) ? `${catId}#${entryPair(entryId)}` : catId);
 
     // Points from individual match wins (Bonus)
     matches.forEach((m) => {
-      if (m.status === 'encerrada' && m.winnerId && teamStats[m.winnerId]) {
-        teamStats[m.winnerId].matchWins += 1;
-        teamStats[m.winnerId].totalPoints += Number(scoringRules.bonusPerMatchWin || 0);
+      if (m.status === 'encerrada' && m.winnerId && statsOf(m.winnerId)) {
+        statsOf(m.winnerId).matchWins += 1;
+        statsOf(m.winnerId).totalPoints += Number(scoringRules.bonusPerMatchWin || 0);
       }
     });
 
-    const isThirdPlaceMatch = (phase = '') => {
-      const low = phase.toLowerCase();
-      return low.includes('3º') || low.includes('3o') || low.includes('terceiro') || low.includes('3°') || low.includes('bronze');
-    };
-
+    
     // Category placements
     categories.forEach((cat) => {
       const catMatches = matches.filter((m) => m.categoryId === cat.id);
       if (catMatches.length === 0) return;
 
       const finalMatch = catMatches.find(
-        (m) => m.phase.toLowerCase().includes('final') && !m.phase.toLowerCase().includes('semi') && !isThirdPlaceMatch(m.phase)
+        (m) => isFinalPhase(m.phase)
       );
 
       if (finalMatch && finalMatch.status === 'encerrada' && finalMatch.winnerId) {
@@ -1369,46 +1456,56 @@ export const TournamentProvider = ({ children }) => {
           winnerId === finalMatch.team1Id ? finalMatch.team2Id : finalMatch.team1Id;
 
         // Champion
-        if (teamStats[winnerId]) {
-          teamStats[winnerId].gold += 1;
-          teamStats[winnerId].totalPoints += Number(scoringRules.firstPlace || 0);
-          teamStats[winnerId].categoryResults[cat.id] = {
+        if (statsOf(winnerId)) {
+          statsOf(winnerId).gold += 1;
+          statsOf(winnerId).totalPoints += Number(scoringRules.firstPlace || 0);
+          statsOf(winnerId).categoryResults[resultKey(cat.id, winnerId)] = {
             position: '1º Lugar (Campeão)',
             points: Number(scoringRules.firstPlace || 0)
           };
         }
 
         // Runner up
-        if (runnerUpId && teamStats[runnerUpId]) {
-          teamStats[runnerUpId].silver += 1;
-          teamStats[runnerUpId].totalPoints += Number(scoringRules.secondPlace || 0);
-          teamStats[runnerUpId].categoryResults[cat.id] = {
+        if (runnerUpId && statsOf(runnerUpId)) {
+          statsOf(runnerUpId).silver += 1;
+          statsOf(runnerUpId).totalPoints += Number(scoringRules.secondPlace || 0);
+          statsOf(runnerUpId).categoryResults[resultKey(cat.id, runnerUpId)] = {
             position: '2º Lugar (Vice)',
             points: Number(scoringRules.secondPlace || 0)
           };
         }
       }
 
+      // Futevôlei: pontos de quem parou nas quartas de final
+      if (isFutevolei) {
+        catMatches
+          .filter((m) => isQuarterPhase(m.phase) && m.status === 'encerrada' && m.winnerId)
+          .forEach((m) => {
+            const loserId = m.winnerId === m.team1Id ? m.team2Id : m.team1Id;
+            if (statsOf(loserId)) statsOf(loserId).totalPoints += Number(scoringRules.quarterFinalist || 0);
+          });
+      }
+
       // Check 3º e 4º Lugar match
-      const thirdPlaceMatch = catMatches.find((m) => isThirdPlaceMatch(m.phase));
+      const thirdPlaceMatch = catMatches.find((m) => isThirdPhase(m.phase));
 
       if (thirdPlaceMatch && thirdPlaceMatch.status === 'encerrada' && thirdPlaceMatch.winnerId) {
         const bronzeWinnerId = thirdPlaceMatch.winnerId;
         const fourthPlaceId =
           bronzeWinnerId === thirdPlaceMatch.team1Id ? thirdPlaceMatch.team2Id : thirdPlaceMatch.team1Id;
 
-        if (bronzeWinnerId && teamStats[bronzeWinnerId]) {
-          teamStats[bronzeWinnerId].bronze += 1;
-          teamStats[bronzeWinnerId].totalPoints += Number(scoringRules.thirdPlace || 0);
-          teamStats[bronzeWinnerId].categoryResults[cat.id] = {
+        if (bronzeWinnerId && statsOf(bronzeWinnerId)) {
+          statsOf(bronzeWinnerId).bronze += 1;
+          statsOf(bronzeWinnerId).totalPoints += Number(scoringRules.thirdPlace || 0);
+          statsOf(bronzeWinnerId).categoryResults[resultKey(cat.id, bronzeWinnerId)] = {
             position: '3º Lugar (Bronze)',
             points: Number(scoringRules.thirdPlace || 0)
           };
         }
 
-        if (fourthPlaceId && teamStats[fourthPlaceId]) {
-          teamStats[fourthPlaceId].totalPoints += Number(scoringRules.fourthPlace || 0);
-          teamStats[fourthPlaceId].categoryResults[cat.id] = {
+        if (fourthPlaceId && statsOf(fourthPlaceId)) {
+          statsOf(fourthPlaceId).totalPoints += Number(scoringRules.fourthPlace || 0);
+          statsOf(fourthPlaceId).categoryResults[resultKey(cat.id, fourthPlaceId)] = {
             position: '4º Lugar',
             points: Number(scoringRules.fourthPlace || 0)
           };
@@ -1422,10 +1519,10 @@ export const TournamentProvider = ({ children }) => {
           if (semi.status === 'encerrada' && semi.winnerId) {
             const loserId =
               semi.winnerId === semi.team1Id ? semi.team2Id : semi.team1Id;
-            if (loserId && teamStats[loserId] && !teamStats[loserId].categoryResults[cat.id]) {
-              teamStats[loserId].bronze += 1;
-              teamStats[loserId].totalPoints += Number(scoringRules.thirdPlace || 0);
-              teamStats[loserId].categoryResults[cat.id] = {
+            if (loserId && statsOf(loserId) && !statsOf(loserId).categoryResults[resultKey(cat.id, loserId)]) {
+              statsOf(loserId).bronze += 1;
+              statsOf(loserId).totalPoints += Number(scoringRules.thirdPlace || 0);
+              statsOf(loserId).categoryResults[resultKey(cat.id, loserId)] = {
                 position: 'Semifinalista (3º/4º)',
                 points: Number(scoringRules.thirdPlace || 0)
               };
@@ -1447,8 +1544,8 @@ export const TournamentProvider = ({ children }) => {
   const getCategoryStandings = (catId) => {
     const catMatches = matches.filter((m) => m.categoryId === catId);
     const catAthletes = athletes.filter((a) => a.categoryId === catId);
-    const catTeamIds = [...new Set(catAthletes.map((a) => a.teamId))];
-    
+    const catTeamIds = entrants.filter((e) => catAthletes.some((a) => isAthleteOf(a, e.id))).map((e) => e.id);
+
     // Include teams from matches
     catMatches.forEach((m) => {
       if (m.team1Id) catTeamIds.push(m.team1Id);
@@ -1458,9 +1555,9 @@ export const TournamentProvider = ({ children }) => {
 
     const categoryStats = {};
     uniqueTeamIds.forEach((tId) => {
-      const teamObj = teams.find((t) => t.id === tId);
+      const teamObj = entrants.find((t) => t.id === tId);
       if (!teamObj) return;
-      const teamAthletes = catAthletes.filter((a) => a.teamId === tId);
+      const teamAthletes = catAthletes.filter((a) => isAthleteOf(a, tId));
       categoryStats[tId] = {
         team: teamObj,
         athletes: teamAthletes.map((a) => a.name).join(' & ') || 'Atletas inscritos',
@@ -1513,17 +1610,13 @@ export const TournamentProvider = ({ children }) => {
       }
     });
 
-    const isThirdPlaceMatch = (phase = '') => {
-      const low = phase.toLowerCase();
-      return low.includes('3º') || low.includes('3o') || low.includes('terceiro') || low.includes('3°') || low.includes('bronze');
-    };
-
+    
     // Check final placements
     const finalMatch = catMatches.find(
-      (m) => m.stage === 'mata_mata' && m.phase.toLowerCase().includes('final') && !m.phase.toLowerCase().includes('semi') && !isThirdPlaceMatch(m.phase)
+      (m) => m.stage === 'mata_mata' && isFinalPhase(m.phase)
     );
     const thirdMatch = catMatches.find(
-      (m) => m.stage === 'mata_mata' && isThirdPlaceMatch(m.phase)
+      (m) => m.stage === 'mata_mata' && isThirdPhase(m.phase)
     );
 
     if (finalMatch && finalMatch.status === 'encerrada' && finalMatch.winnerId) {
@@ -1557,6 +1650,17 @@ export const TournamentProvider = ({ children }) => {
         categoryStats[fourthId].badge = '4º';
         categoryStats[fourthId].points += Number(scoringRules.fourthPlace || 35);
       }
+    }
+
+    if (isFutevolei) {
+      catMatches
+        .filter((m) => isQuarterPhase(m.phase) && m.status === 'encerrada' && m.winnerId)
+        .forEach((m) => {
+          const out = categoryStats[m.winnerId === m.team1Id ? m.team2Id : m.team1Id];
+          if (!out) return;
+          out.placement = 'Quartas de final';
+          out.points += Number(scoringRules.quarterFinalist || 0);
+        });
     }
 
     Object.values(categoryStats).forEach((item) => {
@@ -1691,10 +1795,18 @@ export const TournamentProvider = ({ children }) => {
     }
   };
 
+  const SportContext = Contexts[sportId];
   return (
-    <TournamentContext.Provider
+    <SportContext.Provider
       value={{
+        sport,
         teams,
+        entrants,
+        setTeamCount,
+        teamCounts: TEAM_COUNTS,
+        setGroupFormat,
+        getQualification,
+        savePairLineup,
         addTeam,
         updateTeam,
         deleteTeam,
@@ -1773,12 +1885,14 @@ export const TournamentProvider = ({ children }) => {
       }}
     >
       {children}
-    </TournamentContext.Provider>
+    </SportContext.Provider>
   );
 };
 
-export const useTournament = () => {
-  const context = useContext(TournamentContext);
+/** Dados do torneio aberto na tela, ou de um torneio específico ('t6' | 'fv'). */
+export const useTournament = (sportId) => {
+  const active = useContext(ActiveSport);
+  const context = useContext(Contexts[sportId || active]);
   if (!context) {
     throw new Error('useTournament must be used within a TournamentProvider');
   }

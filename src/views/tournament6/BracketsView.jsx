@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useTournament } from '../../context/TournamentContext';
 import { isMatchLineupComplete } from '../../utils/lineupRules6';
+import { isFinalPhase, isQuarterPhase, isSemiPhase, isThirdPhase } from '../../utils/phases';
+import { GROUP_FORMATS, countGames, groupSizeOf } from '../../utils/futevolei';
 import { TeamLineupName } from '../../components/tournament6/TeamLineupName';
 import {
   GitFork,
@@ -24,7 +26,7 @@ export const BracketsView = () => {
   const {
     categories,
     matches,
-    teams,
+    entrants,
     courts,
     selectedCategoryId,
     setSelectedCategoryId,
@@ -34,7 +36,11 @@ export const BracketsView = () => {
     resetCategory,
     setScoreModalMatch,
     setAssignCourtData,
-    setCoachLineupMatch
+    setCoachLineupMatch,
+    sport,
+    scheduleConfig,
+    setGroupFormat,
+    getQualification
   } = useTournament();
 
   const [activeStageView, setActiveStageView] = useState('grupos'); // 'grupos' | 'mata_mata'
@@ -68,6 +74,8 @@ export const BracketsView = () => {
   const groupMatches = categoryMatches.filter((m) => m.stage === 'grupo');
   const knockoutMatches = categoryMatches.filter((m) => m.stage === 'mata_mata' || !m.stage);
 
+  const qualification = getQualification(currentCategory?.id);
+
   // Group names in this category
   const groupNames = [...new Set(groupMatches.map((m) => m.groupName || 'Grupo Único'))];
 
@@ -89,7 +97,7 @@ export const BracketsView = () => {
             <span>Chaveamento: Grupos & Mata-Mata</span>
           </h2>
           <p>
-            Grupos de 3 ou 4 equipes (Round-Robin) com 2 classificados por grupo para a fase eliminatória. Todos os jogos em 1 Set até 6 games.
+            {sport.bracketIntro}
           </p>
         </div>
 
@@ -183,6 +191,26 @@ export const BracketsView = () => {
         })}
       </div>
 
+      {/* Futevôlei: tamanho dos grupos para o próximo sorteio */}
+      {sport.isFutevolei && (
+        <div className="glass-card" style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <strong style={{ color: '#fff' }}>Formato do sorteio:</strong>
+          {GROUP_FORMATS.map((f) => {
+            const active = groupSizeOf(scheduleConfig) === f.size;
+            const { groups, spots, games } = countGames(entrants.length, f.size);
+            return (
+              <button key={f.id} type="button" aria-pressed={active} className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setGroupFormat(f.id)}>
+                {active && <Check size={13} />}
+                <span>
+                  {f.label}: {groups} {groups === 1 ? 'grupo' : 'grupos'} + {spots === 8 ? 'quartas' : spots === 4 ? 'semifinais' : 'final'} ({games} jogos por categoria)
+                </span>
+              </button>
+            );
+          })}
+          <small style={{ color: 'var(--text-secondary)' }}>Vale a partir do próximo sorteio.</small>
+        </div>
+      )}
+
       {/* Alternador de Fases: Fase de Grupos vs Mata-Mata */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div style={{ background: 'rgba(13, 31, 45, 0.8)', padding: '4px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', display: 'flex', gap: '4px' }}>
@@ -191,7 +219,7 @@ export const BracketsView = () => {
             onClick={() => setActiveStageView('grupos')}
           >
             <Layers size={14} />
-            <span>Fase de Grupos (Classificam 2)</span>
+            <span>Fase de Grupos</span>
           </button>
           <button
             className={`btn btn-sm ${activeStageView === 'mata_mata' ? 'btn-primary' : 'btn-secondary'}`}
@@ -236,7 +264,7 @@ export const BracketsView = () => {
                         <span>{gName}</span>
                       </h3>
                       <span style={{ fontSize: '0.75rem', color: '#2dd4bf', fontWeight: 700, background: 'rgba(0, 168, 150, 0.15)', padding: '2px 8px', borderRadius: '12px', border: '1px solid rgba(0, 168, 150, 0.3)' }}>
-                        🟢 Classificam os 2 Primeiros
+                        🟢 {qualification.rule}
                       </span>
                     </div>
 
@@ -246,19 +274,19 @@ export const BracketsView = () => {
                         <thead>
                           <tr>
                             <th style={{ width: '50px', textAlign: 'center' }}>Pos</th>
-                            <th>Equipe</th>
+                            <th>{sport.isFutevolei ? 'Dupla' : 'Equipe'}</th>
                             <th style={{ textAlign: 'center' }} title="Jogos Disputados">J</th>
                             <th style={{ textAlign: 'center' }} title="Vitórias">V</th>
                             <th style={{ textAlign: 'center' }} title="Derrotas">D</th>
-                            <th style={{ textAlign: 'center' }} title="Games Pró">GP</th>
-                            <th style={{ textAlign: 'center' }} title="Games Contra">GC</th>
-                            <th style={{ textAlign: 'center' }} title="Saldo de Games (GP - GC)">SG</th>
+                            <th style={{ textAlign: 'center' }} title={`${sport.pointsWord} Pró`}>{sport.isFutevolei ? 'PP' : 'GP'}</th>
+                            <th style={{ textAlign: 'center' }} title={`${sport.pointsWord} Contra`}>{sport.isFutevolei ? 'PC' : 'GC'}</th>
+                            <th style={{ textAlign: 'center' }} title="Saldo (GP - GC)">SG</th>
                             <th style={{ textAlign: 'right' }}>Pts</th>
                           </tr>
                         </thead>
                         <tbody>
                           {standings.map((row, idx) => {
-                            const isQualified = idx < 2;
+                            const isQualified = qualification.ids.has(row.team.id);
                             return (
                               <tr
                                 key={row.team.id}
@@ -315,13 +343,13 @@ export const BracketsView = () => {
 
                     {/* Lista de Confrontos do Grupo */}
                     <h4 style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '0.75rem', fontWeight: 700 }}>
-                      Confrontos do {gName} (1 Set até 6 Games)
+                      Confrontos do {gName} ({sport.matchFormat})
                     </h4>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '0.85rem' }}>
                       {gMatches.map((m) => {
-                        const t1 = teams.find((t) => t.id === m.team1Id);
-                        const t2 = teams.find((t) => t.id === m.team2Id);
+                        const t1 = entrants.find((t) => t.id === m.team1Id);
+                        const t2 = entrants.find((t) => t.id === m.team2Id);
                         const court = courts.find((c) => c.id === m.courtId);
                         const isLive = m.status === 'em_andamento';
                         const isFinished = m.status === 'encerrada';
@@ -366,6 +394,7 @@ export const BracketsView = () => {
                                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: t1?.color || '#3b82f6' }} />
                                 <strong style={{ color: isFinished && m.winnerId === m.team1Id ? '#2dd4bf' : '#fff' }}>
                                   <TeamLineupName match={m} side={1} name={t1?.name} />
+                                  {sport.isFutevolei && <small className="pair-names">{m.team1Players}</small>}
                                 </strong>
                               </div>
                               <span style={{ fontWeight: 800, fontSize: '1rem', color: isFinished && m.winnerId === m.team1Id ? '#2dd4bf' : '#fff' }}>
@@ -379,6 +408,7 @@ export const BracketsView = () => {
                                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: t2?.color || '#ef4444' }} />
                                 <strong style={{ color: isFinished && m.winnerId === m.team2Id ? '#2dd4bf' : '#fff' }}>
                                   <TeamLineupName match={m} side={2} name={t2?.name} />
+                                  {sport.isFutevolei && <small className="pair-names">{m.team2Players}</small>}
                                 </strong>
                               </div>
                               <span style={{ fontWeight: 800, fontSize: '1rem', color: isFinished && m.winnerId === m.team2Id ? '#2dd4bf' : '#fff' }}>
@@ -398,7 +428,7 @@ export const BracketsView = () => {
                                   color: isMatchLineupComplete(m) ? 'var(--primary)' : 'var(--accent-amber)'
                                 }}
                                 onClick={() => setCoachLineupMatch(m)}
-                                title="Técnico: escalar as duplas do 1º e 2º jogo antes do confronto"
+                                title={sport.lineupHint}
                               >
                                 <UserCheck size={11} />
                                 <span>{isMatchLineupComplete(m) ? 'Escalação ✓' : 'Escalar'}</span>
@@ -457,10 +487,10 @@ export const BracketsView = () => {
               <div className="bracket-container">
                 {sortedRoundKeys.map((roundKey) => {
                   const matchesInRound = knockoutRounds[roundKey];
-                  const hasThird = matchesInRound.some(m => m.phase?.toLowerCase().includes('3'));
-                  const roundTitle = roundKey === '2' && hasThird
+                  const firstPhase = matchesInRound[0]?.phase || `Fase ${roundKey}`;
+                  const roundTitle = matchesInRound.some((m) => isThirdPhase(m.phase))
                     ? 'Fase Final (Decisão de 1º a 4º)'
-                    : matchesInRound[0]?.phase || `Fase ${roundKey}`;
+                    : isQuarterPhase(firstPhase) ? 'Quartas de Final' : isSemiPhase(firstPhase) ? 'Semifinais' : firstPhase;
 
                   return (
                     <div key={roundKey} className="bracket-round-col">
@@ -473,13 +503,13 @@ export const BracketsView = () => {
 
                       <div className="round-matches-list">
                         {matchesInRound.map((m) => {
-                          const t1 = teams.find((t) => t.id === m.team1Id);
-                          const t2 = teams.find((t) => t.id === m.team2Id);
+                          const t1 = entrants.find((t) => t.id === m.team1Id);
+                          const t2 = entrants.find((t) => t.id === m.team2Id);
                           const court = courts.find((c) => c.id === m.courtId);
                           const isLive = m.status === 'em_andamento';
                           const isFinished = m.status === 'encerrada';
-                          const isThird = m.phase?.toLowerCase().includes('3');
-                          const isFinal = m.phase?.toLowerCase().includes('final') && !isThird && !m.phase?.toLowerCase().includes('semi');
+                          const isThird = isThirdPhase(m.phase);
+                          const isFinal = isFinalPhase(m.phase);
                           const g1 = m.score?.gamesT1 ?? m.score?.set1?.[0] ?? 0;
                           const g2 = m.score?.gamesT2 ?? m.score?.set1?.[1] ?? 0;
 
@@ -570,7 +600,7 @@ export const BracketsView = () => {
                                   }}
                                   onClick={() => setCoachLineupMatch(m)}
                                   disabled={!m.team1Id || !m.team2Id}
-                                  title="Técnico: escalar as duplas do 1º e 2º jogo antes do confronto"
+                                  title={sport.lineupHint}
                                 >
                                   <UserCheck size={11} />
                                   <span>{isMatchLineupComplete(m) ? 'Escalação ✓' : 'Escalar'}</span>

@@ -14,25 +14,17 @@
 const isPairFilled = (str) => !!str && !/a definir/i.test(str) && str.includes('&');
 
 // Uma equipe (side 1 ou 2) já confirmou a escalação do 1º e 2º jogo
+// (no futevôlei, m.single = um jogo só: basta a dupla do 1º)
 export const isTeamLineupComplete = (m, side) =>
   !!(
     m &&
     m[`lineupTeam${side}Confirmed`] &&
     isPairFilled(m.lineupGame1?.[`t${side}Players`]) &&
-    isPairFilled(m.lineupGame2?.[`t${side}Players`])
+    (m.single || isPairFilled(m.lineupGame2?.[`t${side}Players`]))
   );
 
-// Jogos 1 e 2 escalados e confirmados pelas duas equipes (obrigatório antes do 1º jogo)
-export const isMatchLineupComplete = (m) =>
-  !!(
-    m &&
-    m.lineupTeam1Confirmed &&
-    m.lineupTeam2Confirmed &&
-    isPairFilled(m.lineupGame1?.t1Players) &&
-    isPairFilled(m.lineupGame1?.t2Players) &&
-    isPairFilled(m.lineupGame2?.t1Players) &&
-    isPairFilled(m.lineupGame2?.t2Players)
-  );
+// Escalado e confirmado pelos dois lados (obrigatório antes do 1º jogo)
+export const isMatchLineupComplete = (m) => isTeamLineupComplete(m, 1) && isTeamLineupComplete(m, 2);
 
 // Jogo 3 (desempate) escalado pelas duas equipes (obrigatório antes do 3º jogo)
 export const isGame3LineupComplete = (m) =>
@@ -266,6 +258,7 @@ export const createDefaultBestOf3Games = (matchId, t1PlayersStr = '', t2PlayersS
 };
 
 export const normalizeMatchBestOf3 = (m) => {
+  if (m.single) return m;
   if (m.games && m.games.length === 3) return m;
 
   const defaultGames = createDefaultBestOf3Games(m.id, m.team1Players, m.team2Players);
@@ -296,10 +289,12 @@ export const normalizeMatchBestOf3 = (m) => {
 
 /**
  * O que pode ser escalado agora neste confronto:
- * 'g12' = 1º e 2º jogo (antes de começar), 'g3' = desempate (série 1x1), null = nada.
+ * 'g12' = 1º e 2º jogo (antes de começar), 'g3' = desempate (série 1x1),
+ * 'g1' = a dupla do jogo único (futevôlei, antes de começar), null = nada.
  */
 export const getLineupPhase = (m) => {
   if (!m?.team1Id || !m?.team2Id || m.status === 'encerrada') return null;
+  if (m.single) return m.status === 'em_andamento' || m.score?.gamesT1 > 0 || m.score?.gamesT2 > 0 ? null : 'g1';
   const started = (g) => g?.status === 'em_andamento' || g?.status === 'encerrada';
   if (m.seriesScore?.winsT1 === 1 && m.seriesScore?.winsT2 === 1) return started(m.games?.[2]) ? null : 'g3';
   if (m.status === 'em_andamento' || started(m.games?.[0]) || started(m.games?.[1])) return null;
@@ -310,13 +305,14 @@ export const getLineupPhase = (m) => {
 // e a liberação antiga deixa de valer sozinha.
 export const isLineupOpen = (m) => !!m?.lineupOpen && m.lineupOpen === getLineupPhase(m);
 
-// Grava a escalação de uma equipe (side 1 ou 2) sem tocar na adversária. pairs: ['A & B', 'C & D'] ou ['A & B'] no 3º jogo
+// Grava a escalação de uma equipe (side 1 ou 2) sem tocar na adversária. pairs: ['A & B', 'C & D'], ou só ['A & B'] nas fases g1 e g3
 export const applyTeamLineup = (m, side, phase, pairs) => {
-  const orders = phase === 'g3' ? [3] : [1, 2];
+  const orders = { g1: [1], g3: [3] }[phase] || [1, 2];
   const next = { ...m, [`lineupTeam${side}Confirmed`]: true };
   orders.forEach((order, i) => {
     next[`lineupGame${order}`] = { ...m[`lineupGame${order}`], [`t${side}Players`]: pairs[i] };
   });
+  if (m.single) return { ...next, [`team${side}Players`]: pairs[0] };
   next.games = (m.games || createDefaultBestOf3Games(m.id)).map((g) => {
     const i = orders.indexOf(g.order);
     return i < 0 ? g : { ...g, [`team${side}Players`]: pairs[i] };

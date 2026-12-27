@@ -73,6 +73,13 @@ export const categoryAthleteGenders = (categoryGender, count = SAMPLE_ATHLETES_P
   return Array.from({ length: count }, () => (categoryGender === 'F' ? 'F' : 'M'));
 };
 
+/** Gêneros dos 2 atletas de uma dupla de futevôlei. Kids de exemplo: Dupla 1 de meninos e Dupla 2 de meninas. */
+export const futevoleiPairGenders = (categoryGender, pair) => {
+  if (categoryGender === 'X') return ['M', 'F'];
+  const g = categoryGender === 'F' || (categoryGender === 'K' && pair === 2) ? 'F' : 'M';
+  return [g, g];
+};
+
 /** Nome vazio ou genérico ("Homem 1", "Mulher 2") = vaga ainda sem atleta real. */
 export const isPlaceholderAthleteName = (name) =>
   !name || !name.trim() || /^(homem|mulher)\s*\d+$/i.test(name.trim());

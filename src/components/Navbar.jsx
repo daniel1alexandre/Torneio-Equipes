@@ -30,6 +30,13 @@ const TABS_T6 = [
 // Só aparece com o acesso online ativado
 const TAB_LINEUPS = { id: 'lineups', label: 'Acesso & Escalações', icon: UserCheck };
 
+// Botão do torneio escolhido, ao lado de Início
+const CURRENT = {
+  tournament6: { icon: '🎾', label: 'Torneio 6 Atletas', tag: '6 Atletas', tone: 'tone-teal' },
+  tournament4: { icon: '🏆', label: 'Torneio 4 Atletas', tag: '4 Atletas', tone: 'tone-gold' },
+  futevolei: { icon: '🏐', label: 'Futevôlei', tag: 'Futevôlei', tone: 'tone-coral' }
+};
+
 const TABS_T4 = [
   { id: 'schedule', label: 'Programação', icon: Calendar },
   { id: 'brackets', label: 'Chaveamento', icon: GitFork },
@@ -41,7 +48,8 @@ const TABS_T4 = [
 ];
 
 export const Navbar = ({ tournamentMode, setTournamentMode }) => {
-  const { activeTab: activeTab6, setActiveTab: setActiveTab6, matches: matches6 } = useTournament();
+  // 6 atletas e futevôlei usam as mesmas abas
+  const { activeTab: activeTab6, setActiveTab: setActiveTab6, matches: matches6 } = useTournament(tournamentMode === 'futevolei' ? 'fv' : 't6');
   const { activeTab4, setActiveTab4, ties: ties4 } = useTournament4();
 
   const { isOnline } = useOnline();
@@ -49,7 +57,8 @@ export const Navbar = ({ tournamentMode, setTournamentMode }) => {
   const liveCount6 = matches6.filter((m) => m.status === 'em_andamento').length;
   const liveCount4 = ties4.filter((t) => t.status === 'em_andamento').length;
 
-  const isT6 = tournamentMode === 'tournament6';
+  const current = CURRENT[tournamentMode];
+  const isT6 = tournamentMode === 'tournament6' || tournamentMode === 'futevolei';
   const isT4 = tournamentMode === 'tournament4';
   const tabs = isT6 ? (isOnline ? [TABS_T6[0], TAB_LINEUPS, ...TABS_T6.slice(1)] : TABS_T6) : isT4 ? TABS_T4 : [];
   const activeTab = isT6 ? activeTab6 : activeTab4;
@@ -70,9 +79,9 @@ export const Navbar = ({ tournamentMode, setTournamentMode }) => {
             <div className="brand-titles">
               <h1>
                 DB Eventos
-                <span className="brand-tag">{isT4 ? '4 Atletas' : isT6 ? '6 Atletas' : 'Oficial'}</span>
+                <span className="brand-tag">{current?.tag || 'Oficial'}</span>
               </h1>
-              <p>Torneio de Equipes • Beach Tennis & Padel</p>
+              <p>Torneio de Equipes • Beach Tennis, Padel & Futevôlei</p>
             </div>
           </div>
 
@@ -84,20 +93,11 @@ export const Navbar = ({ tournamentMode, setTournamentMode }) => {
               <Home size={14} />
               <span>Início</span>
             </button>
-            <button
-              className={`btn-topbar tone-teal ${isT6 ? 'is-active' : ''}`}
-              onClick={() => setTournamentMode('tournament6')}
-              title="Torneio de Equipes com 6 atletas"
-            >
-              🎾 <span>Torneio 6 Atletas</span>
-            </button>
-            <button
-              className={`btn-topbar tone-gold ${isT4 ? 'is-active' : ''}`}
-              onClick={() => setTournamentMode('tournament4')}
-              title="Torneio de Equipes com 4 atletas (2H + 2M)"
-            >
-              🏆 <span>Torneio 4 Atletas</span>
-            </button>
+            {current && (
+              <span className={`btn-topbar is-current is-active ${current.tone}`}>
+                {current.icon} <span>{current.label}</span>
+              </span>
+            )}
             <OnlineStatus tournamentMode={tournamentMode} />
           </div>
         </div>

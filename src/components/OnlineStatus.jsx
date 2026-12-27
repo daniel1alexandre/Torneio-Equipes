@@ -16,10 +16,14 @@ const LABELS = {
 /** Situação da gravação online e botão de sair (só para o administrador conectado). */
 export const OnlineStatus = ({ tournamentMode }) => {
   const { mode, logout, connected, devices } = useOnline();
-  const { sync: sync6 } = useTournament();
+  const { sync: sync6 } = useTournament('t6');
+  const { sync: syncFv } = useTournament('fv');
   const { sync: sync4 } = useTournament4();
   if (mode !== 'admin') return null;
-  const sync = tournamentMode === 'tournament4' ? sync4 : sync6;
+  const all = [sync6, sync4, syncFv];
+  // No Início, mostra o torneio que estiver com problema (se houver)
+  const home = all.find((s) => s.status === 'offline' || s.status === 'error') || all.find((s) => s.status === 'saved') || sync6;
+  const sync = { tournament6: sync6, tournament4: sync4, futevolei: syncFv }[tournamentMode] || home;
   const isPending = ({ status }) => status !== 'saved' && status !== 'empty';
   const [label, Icon] = LABELS[sync.status];
   const failed = sync.status === 'offline' || sync.status === 'error';
@@ -28,7 +32,7 @@ export const OnlineStatus = ({ tournamentMode }) => {
       : 'Reconectando. Enquanto isso, os dados são conferidos a cada poucos segundos.';
 
   const handleLogout = () => {
-    if ((isPending(sync6) || isPending(sync4)) && !window.confirm('Ainda há mudanças que não foram enviadas. Sair mesmo assim?')) return;
+    if (all.some(isPending) && !window.confirm('Ainda há mudanças que não foram enviadas. Sair mesmo assim?')) return;
     logout().catch((err) => window.alert(err.message));
   };
 
@@ -52,7 +56,8 @@ export const OnlineStatus = ({ tournamentMode }) => {
 
 /** Primeiro acesso: o servidor está vazio e o administrador escolhe enviar os dados deste aparelho. */
 export const FirstUpload = ({ tournamentMode, onCancel }) => {
-  const t6 = useTournament();
+  const isFv = tournamentMode === 'futevolei';
+  const t6 = useTournament(isFv ? 'fv' : 't6'); // mesmo formato de dados
   const t4 = useTournament4();
   const is4 = tournamentMode === 'tournament4';
   const { sync, teams } = is4 ? t4 : t6;
@@ -64,7 +69,7 @@ export const FirstUpload = ({ tournamentMode, onCancel }) => {
     <div className="modal-overlay">
       <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="first-upload-title">
         <div className="modal-header">
-          <h3 id="first-upload-title">Enviar o torneio de {is4 ? 4 : 6} atletas para o sistema online</h3>
+          <h3 id="first-upload-title">Enviar o torneio de {isFv ? 'futevôlei' : is4 ? '4 atletas' : '6 atletas'} para o sistema online</h3>
         </div>
         <div className="modal-body">
           <p>

@@ -1,4 +1,6 @@
-// Programação automática do Torneio de 6 Atletas a partir dos dias e horários de cada categoria.
+import { entryTeamId, isAthleteOf } from './entrants.js';
+
+// Programação automática (6 atletas e futevôlei) a partir dos dias e horários de cada categoria.
 
 export const DEFAULT_TOURNAMENT_NAME = 'Torneio de Equipes';
 
@@ -76,11 +78,11 @@ export const buildSchedule = ({ matches, courts, categories, athletes, config })
   const result = {};
 
   const peopleOf = (m) =>
-    [m.team1Id, m.team2Id].filter(Boolean).flatMap((teamId) => [
-      `${teamId}#${m.categoryId}`,
+    [m.team1Id, m.team2Id].filter(Boolean).flatMap((entryId) => [
+      `${entryId}#${m.categoryId}`,
       ...athletes
-        .filter((a) => a.teamId === teamId && a.categoryId === m.categoryId)
-        .map((a) => `${teamId}|${a.name.trim().toLowerCase()}`)
+        .filter((a) => a.categoryId === m.categoryId && isAthleteOf(a, entryId))
+        .map((a) => `${entryTeamId(entryId)}|${a.name.trim().toLowerCase()}`)
     ]);
 
   const addPlaced = (m, date, start, courtId) =>

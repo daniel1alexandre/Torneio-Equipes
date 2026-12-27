@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { SampleNamesButton, DiceInputButton, ClearNamesButton } from '../../components/SampleNamesButton';
 import { generatePersonName, generateTeamIdentity, categoryAthleteGenders } from '../../utils/sampleNames';
+import { PAIRS } from '../../utils/entrants';
 import { resizeImageFile } from '../../utils/imageResize';
 
 export const TeamsView = () => {
@@ -34,7 +35,10 @@ export const TeamsView = () => {
     updateAthlete,
     generalStandings,
     generateSampleAthletes,
-    clearAllAthletes
+    clearAllAthletes,
+    sport,
+    teamCounts,
+    setTeamCount
   } = useTournament();
 
   const [showModal, setShowModal] = useState(false);
@@ -198,7 +202,7 @@ export const TeamsView = () => {
             label="Gerar Nomes (todas as equipes)"
             disabled={teams.length === 0 || categories.length === 0}
             onGenerate={() => generateSampleAthletes()}
-            title="Cria atletas de exemplo por equipe em cada categoria: 3 na Masculina/Feminina, 1 homem + 1 mulher na Mista (só completa as vagas que faltam)"
+            title={`Cria atletas de exemplo por equipe em cada categoria: ${sport.sampleHint} (só completa as vagas que faltam)`}
           />
           <ClearNamesButton onClear={clearAllAthletes} athleteCount={athletes.length} />
           <button className="btn btn-primary" onClick={() => setShowModal(true)}>
@@ -207,6 +211,18 @@ export const TeamsView = () => {
           </button>
         </div>
       </div>
+
+      {sport.isFutevolei && (
+        <div className="glass-card" style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <strong style={{ color: '#fff' }}>Quantidade de equipes:</strong>
+          {teamCounts.map((n) => (
+            <button key={n} type="button" aria-pressed={teams.length === n} className={`btn btn-sm ${teams.length === n ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTeamCount(n)}>
+              {n} equipes
+            </button>
+          ))}
+          <small style={{ color: 'var(--text-secondary)' }}>Cada equipe tem 2 duplas por categoria. Atletas a mais entram como reservas.</small>
+        </div>
+      )}
 
       {/* Grid de Equipes */}
       {teams.length === 0 ? (
@@ -351,7 +367,7 @@ export const TeamsView = () => {
                   style={{ width: '100%' }}
                   disabled={categories.length === 0}
                   onGenerate={() => generateSampleAthletes({ teamIds: [team.id] })}
-                  title={`Cria atletas de exemplo de ${team.name} em cada categoria: 3 na Masculina/Feminina, 1 homem + 1 mulher na Mista (só completa as vagas que faltam)`}
+                  title={`Cria atletas de exemplo de ${team.name} em cada categoria: ${sport.sampleHint} (só completa as vagas que faltam)`}
                 />
 
                 {/* Elenco Rápido de Atletas */}
@@ -385,6 +401,7 @@ export const TeamsView = () => {
                             </div>
                             <span className="athlete-cat-tag">
                               {cat?.name || 'Geral'}
+                              {sport.isFutevolei && ` • ${ath.pair ? `D${ath.pair}` : 'Res.'}`}
                             </span>
                           </div>
                         );
@@ -709,13 +726,32 @@ export const TeamsView = () => {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '260px', overflowY: 'auto' }}>
                     {athletes
                       .filter((a) => a.teamId === managedTeam.id && a.categoryId === selectedCatInModal)
-                      .map((ath, idx) => (
+                      .sort((a, b) => (sport.isFutevolei ? (a.pair || 9) - (b.pair || 9) : 0))
+                      .map((ath, idx, roster) => (
                         <EditableAthleteRow
                           key={ath.id}
                           athlete={ath}
                           index={idx + 1}
                           onSave={(newName) => updateAthlete(ath.id, { name: newName })}
                           onDelete={() => deleteAthlete(ath.id)}
+                          pairSelect={
+                            sport.isFutevolei && (
+                              <select
+                                className="form-control"
+                                style={{ width: '112px', padding: '6px 8px', flexShrink: 0 }}
+                                aria-label={`Dupla de ${ath.name}`}
+                                value={ath.pair || ''}
+                                onChange={(e) => updateAthlete(ath.id, { pair: Number(e.target.value) || null })}
+                              >
+                                {PAIRS.map((n) => (
+                                  <option key={n} value={n} disabled={ath.pair !== n && roster.filter((a) => a.pair === n).length >= 2}>
+                                    Dupla {n}
+                                  </option>
+                                ))}
+                                <option value="">Reserva</option>
+                              </select>
+                            )
+                          }
                         />
                       ))}
                   </div>
@@ -949,7 +985,7 @@ export const TeamsView = () => {
 };
 
 /** Linha de atleta com o nome editável: salva ao sair do campo ou ao apertar Enter (Esc desfaz). */
-const EditableAthleteRow = ({ athlete, index, onSave, onDelete }) => {
+const EditableAthleteRow = ({ athlete, index, onSave, onDelete, pairSelect }) => {
   const [value, setValue] = useState(athlete.name);
   const [saved, setSaved] = useState(false);
 
@@ -974,6 +1010,7 @@ const EditableAthleteRow = ({ athlete, index, onSave, onDelete }) => {
         borderRadius: 'var(--radius-sm)',
         display: 'flex',
         alignItems: 'center',
+        flexWrap: 'wrap', // no celular, a dupla desce para a segunda linha
         gap: '8px',
         fontSize: '0.85rem'
       }}
@@ -994,8 +1031,9 @@ const EditableAthleteRow = ({ athlete, index, onSave, onDelete }) => {
             setValue(athlete.name);
           }
         }}
-        style={{ flex: 1, padding: '6px 10px', fontWeight: 600 }}
+        style={{ flex: '1 1 170px', minWidth: 0, padding: '6px 10px', fontWeight: 600 }}
       />
+      {pairSelect}
       {saved ? (
         <CheckCircle size={15} color="var(--teal)" aria-label="Nome salvo" />
       ) : (

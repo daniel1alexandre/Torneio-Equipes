@@ -25,13 +25,14 @@ export const CategoriesView = () => {
     addAthlete,
     deleteAthlete,
     generateSampleAthletes,
-    clearAllAthletes
+    clearAllAthletes,
+    sport
   } = useTournament();
 
   // Sugere um nome de exemplo respeitando o gênero da categoria (na mista alterna H/M)
   const suggestAthleteName = () => {
     const cat = categories.find((c) => c.id === activeCatId);
-    const gender = cat?.gender === 'F' ? 'F' : cat?.gender === 'X' ? (pendingAthletes.length % 2 === 0 ? 'M' : 'F') : 'M';
+    const gender = cat?.gender === 'F' ? 'F' : cat?.gender === 'X' || cat?.gender === 'K' ? (pendingAthletes.length % 2 === 0 ? 'M' : 'F') : 'M';
     const used = [...athletes.map((a) => a.name), ...pendingAthletes];
     setCustomAthleteName(generatePersonName(gender, used));
   };
@@ -60,7 +61,7 @@ export const CategoriesView = () => {
       name: catName.trim(),
       gender: catGender,
       level: 'Geral',
-      matchFormat: '1 Set até 6 games'
+      matchFormat: sport.matchFormat
     });
 
     setActiveCatId(newCat.id);
@@ -141,7 +142,7 @@ export const CategoriesView = () => {
             label="Gerar Nomes (todas as categorias)"
             onGenerate={() => generateSampleAthletes()}
             disabled={teams.length === 0 || categories.length === 0}
-            title="Cria atletas de exemplo por equipe em todas as categorias: 3 na Masculina/Feminina, 1 homem + 1 mulher na Mista (só completa as vagas que faltam)"
+            title={`Cria atletas de exemplo por equipe em todas as categorias: ${sport.sampleHint} (só completa as vagas que faltam)`}
           />
 
           <ClearNamesButton onClear={clearAllAthletes} athleteCount={athletes.length} />
@@ -175,8 +176,8 @@ export const CategoriesView = () => {
         {categories.map((cat) => {
           const isSelected = cat.id === activeCatId;
           const count = athletes.filter((a) => a.categoryId === cat.id).length;
-          const genderLabel = cat.gender === 'F' ? 'Feminino' : cat.gender === 'X' ? 'Mista' : 'Masculino';
-          const genderColor = cat.gender === 'F' ? '#ec4899' : cat.gender === 'X' ? '#a855f7' : '#06b6d4';
+          const genderLabel = cat.gender === 'F' ? 'Feminino' : cat.gender === 'X' ? 'Mista' : cat.gender === 'K' ? 'Kids' : 'Masculino';
+          const genderColor = cat.gender === 'F' ? '#ec4899' : cat.gender === 'X' ? '#a855f7' : cat.gender === 'K' ? '#f97316' : '#06b6d4';
 
           return (
             <div
@@ -220,7 +221,7 @@ export const CategoriesView = () => {
                   style={{ marginTop: '0.6rem' }}
                   disabled={teams.length === 0}
                   onGenerate={() => generateSampleAthletes({ categoryIds: [cat.id] })}
-                  title={`Cria atletas de exemplo por equipe em ${cat.name}: 3 na Masculina/Feminina, 1 homem + 1 mulher na Mista (só completa as vagas que faltam)`}
+                  title={`Cria atletas de exemplo por equipe em ${cat.name}: ${sport.sampleHint} (só completa as vagas que faltam)`}
                 />
               </div>
 
@@ -322,7 +323,10 @@ export const CategoriesView = () => {
                                 background: team?.color || '#3b82f6'
                               }}
                             />
-                            <span>{team?.name || 'Sem Equipe'}</span>
+                            <span>
+                              {team?.name || 'Sem Equipe'}
+                              {sport.isFutevolei && ` • ${ath.pair ? `Dupla ${ath.pair}` : 'Reserva'}`}
+                            </span>
                           </div>
                         </td>
                         <td style={{ textAlign: 'right' }}>
@@ -382,6 +386,7 @@ export const CategoriesView = () => {
                     <option value="M">Masculino</option>
                     <option value="F">Feminino</option>
                     <option value="X">Mista</option>
+                    {sport.isFutevolei && <option value="K">Kids</option>}
                   </select>
                 </div>
               </div>

@@ -9,9 +9,9 @@ const gameResult = (game) => {
   return game?.status === 'encerrada' ? `${game.score.gamesT1} x ${game.score.gamesT2}` : '';
 };
 
-/** Ordem dos jogos do Torneio de 6 Atletas, por categoria. */
+/** Ordem dos jogos por categoria (6 atletas e futevôlei). */
 export const PrintGameOrder = ({ categoryId = 'all' }) => {
-  const { categories, matches, courts, scheduleConfig } = useTournament();
+  const { categories, matches, courts, scheduleConfig, sport } = useTournament();
   const sections = categories
     .filter((c) => (categoryId === 'all' ? getCategorySchedule(scheduleConfig, c.id).enabled : c.id === categoryId))
     .map((cat) => ({
@@ -26,7 +26,7 @@ export const PrintGameOrder = ({ categoryId = 'all' }) => {
           court: courts.find((c) => c.id === m.courtId)?.name,
           team1: m.team1Label,
           team2: m.team2Label,
-          results: m.games?.map(gameResult)
+          results: m.single ? [gameResult(m)] : m.games?.map(gameResult)
         }))
     }))
     .filter(({ games }) => games.length > 0);
@@ -34,7 +34,7 @@ export const PrintGameOrder = ({ categoryId = 'all' }) => {
   return (
     <PrintReport
       tournamentName={scheduleConfig.tournamentName?.trim() || DEFAULT_TOURNAMENT_NAME}
-      resultColumns={['1º jogo', '2º jogo', '3º jogo']}
+      resultColumns={sport.resultColumns}
       sections={sections}
     />
   );

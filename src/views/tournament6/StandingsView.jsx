@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useTournament } from '../../context/TournamentContext';
 import { formatMatchDate } from '../../utils/scheduler6';
 import { EXTRA_POINTS, TEAM_EXTRAS } from '../../utils/teamBonus';
+import { isAthleteOf } from '../../utils/entrants';
+import { isQuarterPhase } from '../../utils/phases';
 import { TeamLogo } from '../../components/TeamLogo';
 import {
   Award,
@@ -20,12 +22,14 @@ export const StandingsView = () => {
     generalStandings,
     categories,
     matches,
-    teams,
+    entrants,
     updateTeam,
     athletes,
     scoringRules,
     getCategoryStandings,
     getGroupStandings,
+    getQualification,
+    sport,
     courts
   } = useTournament();
 
@@ -46,6 +50,8 @@ export const StandingsView = () => {
   const catFirst = catTop3[0];
   const catSecond = catTop3[1];
   const catThird = catTop3[2];
+
+  const qualification = getQualification(currentCategory?.id);
 
   // Group names in this category (if any)
   const groupNames = [
@@ -360,14 +366,14 @@ export const StandingsView = () => {
                   <thead>
                     <tr>
                       <th style={{ width: '60px', textAlign: 'center' }}>Pos</th>
-                      <th>Equipe & Atletas ({currentCategory.name})</th>
+                      <th>{sport.isFutevolei ? 'Dupla' : 'Equipe'} & Atletas ({currentCategory.name})</th>
                       <th style={{ textAlign: 'center' }}>Colocação / Status</th>
                       <th style={{ textAlign: 'center' }} title="Jogos Disputados">J</th>
                       <th style={{ textAlign: 'center' }} title="Vitórias">V</th>
                       <th style={{ textAlign: 'center' }} title="Derrotas">D</th>
-                      <th style={{ textAlign: 'center' }} title="Games Pró">GP</th>
-                      <th style={{ textAlign: 'center' }} title="Games Contra">GC</th>
-                      <th style={{ textAlign: 'center' }} title="Saldo de Games">SG</th>
+                      <th style={{ textAlign: 'center' }} title={`${sport.pointsWord} Pró`}>{sport.isFutevolei ? 'PP' : 'GP'}</th>
+                      <th style={{ textAlign: 'center' }} title={`${sport.pointsWord} Contra`}>{sport.isFutevolei ? 'PC' : 'GC'}</th>
+                      <th style={{ textAlign: 'center' }} title="Saldo">SG</th>
                       <th style={{ textAlign: 'right' }}>Total de Pontos</th>
                     </tr>
                   </thead>
@@ -479,25 +485,26 @@ export const StandingsView = () => {
 
                   const isFinalMatch = (m) => {
                     const p = (m.phase || m.roundName || '').toLowerCase();
-                    return !isSemiMatch(m) && !isThirdPlaceMatch(m) && p.includes('final');
+                    return !isSemiMatch(m) && !isThirdPlaceMatch(m) && !isQuarterPhase(p) && p.includes('final');
                   };
 
                   const knockoutMatches = catMatches.filter(
                     (m) => m.stage === 'mata_mata' || isSemiMatch(m) || isThirdPlaceMatch(m) || isFinalMatch(m)
                   );
                   const semiMatches = knockoutMatches.filter(isSemiMatch).sort((a, b) => (a.matchNumber || 0) - (b.matchNumber || 0));
+                  const quarterMatches = knockoutMatches.filter((m) => isQuarterPhase(m.phase)).sort((a, b) => (a.matchNumber || 0) - (b.matchNumber || 0));
                   const thirdPlaceMatch = knockoutMatches.find(isThirdPlaceMatch);
                   const finalMatch = knockoutMatches.find(isFinalMatch);
 
                   const renderMatchCard = (m, accentColor = '#06b6d4', titlePrefix = '') => {
-                    const team1 = teams.find((t) => t.id === m.team1Id);
-                    const team2 = teams.find((t) => t.id === m.team2Id);
+                    const team1 = entrants.find((t) => t.id === m.team1Id);
+                    const team2 = entrants.find((t) => t.id === m.team2Id);
 
                     const t1Name = team1 ? team1.name : (m.team1Label || m.team1Placeholder || 'Aguardando definição');
                     const t2Name = team2 ? team2.name : (m.team2Label || m.team2Placeholder || 'Aguardando definição');
 
-                    const t1Athletes = m.team1Players || (team1 ? athletes.filter((a) => a.categoryId === currentCategory.id && a.teamId === team1.id).map((a) => a.name).join(' & ') : '');
-                    const t2Athletes = m.team2Players || (team2 ? athletes.filter((a) => a.categoryId === currentCategory.id && a.teamId === team2.id).map((a) => a.name).join(' & ') : '');
+                    const t1Athletes = m.team1Players || (team1 ? athletes.filter((a) => a.categoryId === currentCategory.id && isAthleteOf(a, team1.id)).map((a) => a.name).join(' & ') : '');
+                    const t2Athletes = m.team2Players || (team2 ? athletes.filter((a) => a.categoryId === currentCategory.id && isAthleteOf(a, team2.id)).map((a) => a.name).join(' & ') : '');
 
                     const court = courts?.find((c) => c.id === m.courtId);
                     const isFinished = m.status === 'encerrada' || m.status === 'finalizada';
@@ -512,7 +519,7 @@ export const StandingsView = () => {
                     const g2 = Number(m.score?.gamesT2 ?? m.score?.set1?.[1] ?? m.score?.team2Score ?? 0);
                     const tb1 = Number(m.score?.tiebreakT1 ?? m.score?.team1Tiebreak ?? 0);
                     const tb2 = Number(m.score?.tiebreakT2 ?? m.score?.team2Tiebreak ?? 0);
-                    const hasTiebreak = tb1 > 0 || tb2 > 0 || (g1 === 7 && g2 === 6) || (g1 === 6 && g2 === 7);
+                    const hasTiebreak = !sport.isFutevolei && (tb1 > 0 || tb2 > 0 || (g1 === 7 && g2 === 6) || (g1 === 6 && g2 === 7));
 
                     const isThird = isThirdPlaceMatch(m);
                     const isFinal = isFinalMatch(m);
@@ -592,12 +599,12 @@ export const StandingsView = () => {
                                 <span>{t1Name}</span>
                                 {t1Won && (
                                   <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#2dd4bf', background: 'rgba(52, 211, 153, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
-                                    {isFinal ? '🏆 CAMPEÃO' : isThird ? '🥉 3º LUGAR' : '✓ FINALISTA'}
+                                    {isFinal ? '🏆 CAMPEÃO' : isThird ? '🥉 3º LUGAR' : isQuarterPhase(m.phase) ? '✓ SEMIFINALISTA' : '✓ FINALISTA'}
                                   </span>
                                 )}
                                 {isFinished && !t1Won && t2Won && (
                                   <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                                    {isFinal ? '🥈 Vice-Campeão' : isThird ? '4º Lugar' : 'Disputa 3º'}
+                                    {isFinal ? '🥈 Vice-Campeão' : isThird ? '4º Lugar' : isQuarterPhase(m.phase) ? 'Eliminada' : 'Disputa 3º'}
                                   </span>
                                 )}
                               </div>
@@ -656,12 +663,12 @@ export const StandingsView = () => {
                                 <span>{t2Name}</span>
                                 {t2Won && (
                                   <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#2dd4bf', background: 'rgba(52, 211, 153, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
-                                    {isFinal ? '🏆 CAMPEÃO' : isThird ? '🥉 3º LUGAR' : '✓ FINALISTA'}
+                                    {isFinal ? '🏆 CAMPEÃO' : isThird ? '🥉 3º LUGAR' : isQuarterPhase(m.phase) ? '✓ SEMIFINALISTA' : '✓ FINALISTA'}
                                   </span>
                                 )}
                                 {isFinished && !t2Won && t1Won && (
                                   <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                                    {isFinal ? '🥈 Vice-Campeão' : isThird ? '4º Lugar' : 'Disputa 3º'}
+                                    {isFinal ? '🥈 Vice-Campeão' : isThird ? '4º Lugar' : isQuarterPhase(m.phase) ? 'Eliminada' : 'Disputa 3º'}
                                   </span>
                                 )}
                               </div>
@@ -694,7 +701,7 @@ export const StandingsView = () => {
                             ) : isFinal ? (
                               <span>🏆 <strong>{t1Won ? t1Name : t2Name}</strong> venceu por {g1 > g2 ? `${g1} x ${g2}` : `${g2} x ${g1}`} e é o Campeão da Categoria (+100 pts).</span>
                             ) : (
-                              <span>✓ <strong>{t1Won ? t1Name : t2Name}</strong> venceu por {g1 > g2 ? `${g1} x ${g2}` : `${g2} x ${g1}`} e avançou para a Grande Final.</span>
+                              <span>✓ <strong>{t1Won ? t1Name : t2Name}</strong> venceu por {g1 > g2 ? `${g1} x ${g2}` : `${g2} x ${g1}`} e avançou para a {isQuarterPhase(m.phase) ? 'Semifinal' : 'Grande Final'}.</span>
                             )}
                           </div>
                         )}
@@ -753,6 +760,16 @@ export const StandingsView = () => {
                           </div>
                         </div>
                       )}
+
+                      {/* Quartas de final (futevôlei) */}
+                      {quarterMatches.length > 0 && (
+                        <div style={{ marginTop: '1.75rem' }}>
+                          <h5 style={{ color: '#a78bfa', fontSize: '0.95rem', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Quartas de Final</h5>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: '1.25rem' }}>
+                            {quarterMatches.map((qm) => renderMatchCard(qm, '#a78bfa', ''))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
@@ -762,7 +779,7 @@ export const StandingsView = () => {
                   <div style={{ marginBottom: '2.5rem' }}>
                     <h4 style={{ color: '#38bdf8', fontSize: '1.05rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <Layers size={18} />
-                      <span>Fase de Grupos (Classificam os 2 melhores de cada grupo)</span>
+                      <span>Fase de Grupos ({qualification.rule})</span>
                     </h4>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem', marginBottom: '1.5rem' }}>
@@ -775,7 +792,7 @@ export const StandingsView = () => {
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>
                               <strong style={{ color: '#fff', fontSize: '1rem' }}>{gName}</strong>
                               <span style={{ fontSize: '0.72rem', color: '#2dd4bf', fontWeight: 700, background: 'rgba(52, 211, 153, 0.12)', padding: '2px 8px', borderRadius: '12px' }}>
-                                2 classificados
+                                {gStandings.filter((r) => qualification.ids.has(r.team.id)).length} classificados
                               </span>
                             </div>
 
@@ -794,13 +811,13 @@ export const StandingsView = () => {
                               <tbody>
                                 {gStandings.map((row, idx) => (
                                   <tr key={row.team.id}>
-                                    <td style={{ textAlign: 'center', fontWeight: 700, color: idx < 2 ? '#2dd4bf' : 'var(--text-muted)' }}>
+                                    <td style={{ textAlign: 'center', fontWeight: 700, color: qualification.ids.has(row.team.id) ? '#2dd4bf' : 'var(--text-muted)' }}>
                                       {idx + 1}º
                                     </td>
                                     <td>
                                       <strong style={{ color: '#fff' }}>{row.team.name}</strong>
                                       <div style={{ fontSize: '0.7rem', color: 'var(--accent-cyan)' }}>
-                                        {athletes.filter(a => a.categoryId === currentCategory.id && a.teamId === row.team.id).map(a => a.name).join(' & ')}
+                                        {athletes.filter(a => a.categoryId === currentCategory.id && isAthleteOf(a, row.team.id)).map(a => a.name).join(' & ')}
                                       </div>
                                     </td>
                                     <td style={{ textAlign: 'center' }}>{row.matchesPlayed}</td>
@@ -820,8 +837,8 @@ export const StandingsView = () => {
                                 </div>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                                   {gMatches.map((gm) => {
-                                    const t1 = teams.find((t) => t.id === gm.team1Id);
-                                    const t2 = teams.find((t) => t.id === gm.team2Id);
+                                    const t1 = entrants.find((t) => t.id === gm.team1Id);
+                                    const t2 = entrants.find((t) => t.id === gm.team2Id);
                                     const isFin = gm.status === 'encerrada' || gm.status === 'finalizada';
                                     const isLive = gm.status === 'em_andamento';
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { TournamentProvider, useTournament } from './context/TournamentContext';
+import { ActiveSportProvider, TournamentProvider, useTournament } from './context/TournamentContext';
 import { Tournament4Provider, useTournament4 } from './context/Tournament4Context';
 import { Navbar } from './components/Navbar';
 import { FirstUpload } from './components/OnlineStatus';
@@ -22,6 +22,10 @@ import { ScoreModal } from './components/tournament6/ScoreModal';
 import { CourtAssignModal } from './components/tournament6/CourtAssignModal';
 import { CoachLineupModal6 } from './components/tournament6/CoachLineupModal6';
 
+// Janelas do Futevôlei (as telas são as mesmas do torneio de 6 atletas)
+import { PairLineupModal } from './components/futevolei/PairLineupModal';
+import { SetScoreModal } from './components/futevolei/SetScoreModal';
+
 // Views - Torneio 4 Atletas (Novas)
 import { HomeSelectionView } from './views/HomeSelectionView';
 import { T4ScheduleView } from './views/tournament4/T4ScheduleView';
@@ -35,7 +39,7 @@ import { T4LineupModal } from './views/tournament4/T4LineupModal';
 import { T4ScoreModal } from './views/tournament4/T4ScoreModal';
 
 const TournamentAppContent = () => {
-  // Controle de modo do torneio: 'home' | 'tournament6' | 'tournament4'
+  // Controle de modo do torneio: 'home' | 'tournament6' | 'tournament4' | 'futevolei'
   const [tournamentMode, setTournamentMode] = useState(() => {
     return localStorage.getItem('arenamaster_tournament_mode') || 'home';
   });
@@ -45,14 +49,15 @@ const TournamentAppContent = () => {
   }, [tournamentMode]);
 
   // Contexto 6 Atletas
-  const { activeTab: activeTab6 } = useTournament();
+  const { activeTab: activeTab6 } = useTournament('t6');
+  const { activeTab: activeTabFv } = useTournament('fv');
 
   // Contexto 4 Atletas
   const { activeTab4 } = useTournament4();
 
-  // Renderizador das telas do Torneio 6 Atletas
-  const renderTournament6View = () => {
-    switch (activeTab6) {
+  // Telas do Torneio 6 Atletas e do Futevôlei
+  const renderTournament6View = (tab) => {
+    switch (tab) {
       case 'courts':
         return <CourtsView />;
       case 'schedule':
@@ -106,7 +111,16 @@ const TournamentAppContent = () => {
           <HomeSelectionView onSelectMode={(mode) => setTournamentMode(mode)} />
         )}
 
-        {tournamentMode === 'tournament6' && renderTournament6View()}
+        {tournamentMode === 'tournament6' && renderTournament6View(activeTab6)}
+
+        {tournamentMode === 'futevolei' && (
+          <ActiveSportProvider value="fv">
+            {renderTournament6View(activeTabFv)}
+            <SetScoreModal />
+            <CourtAssignModal />
+            <PairLineupModal />
+          </ActiveSportProvider>
+        )}
 
         {tournamentMode === 'tournament4' && renderTournament4View()}
       </main>
@@ -150,7 +164,7 @@ const TournamentAppContent = () => {
           alt="DB Eventos"
           style={{ width: '20px', height: '20px', borderRadius: '4px', objectFit: 'cover' }}
         />
-        <span>DB Eventos - Gerenciamento de Torneios de Beach Tennis & Padel • Todos os direitos reservados</span>
+        <span>DB Eventos - Gerenciamento de Torneios de Beach Tennis, Padel & Futevôlei • Todos os direitos reservados</span>
       </footer>
     </div>
   );
@@ -165,9 +179,11 @@ const AppByRole = () => {
   if (mode === 'team') return <TeamPortalView />;
   return (
     <TournamentProvider>
-      <Tournament4Provider>
-        <TournamentAppContent />
-      </Tournament4Provider>
+      <TournamentProvider sportId="fv">
+        <Tournament4Provider>
+          <TournamentAppContent />
+        </Tournament4Provider>
+      </TournamentProvider>
     </TournamentProvider>
   );
 };

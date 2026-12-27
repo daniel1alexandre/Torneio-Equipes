@@ -3,6 +3,8 @@
 import { applyTeamLineup, getLineupPhase, isLineupOpen, validateTeamLineup } from '../src/utils/lineupRules6.js';
 import { DEFAULT_TOURNAMENT_NAME, compareMatchOrder } from '../src/utils/scheduler6.js';
 import { calcGroupStandings } from '../src/utils/standings6.js';
+import { entryPair, entryTeamId, pairEntrants } from '../src/utils/entrants.js';
+import { getPairOptions, validatePair } from '../src/utils/futevolei.js';
 import { waitUntil } from 'cloudflare:workers';
 
 export { LiveRoom } from './live.js';
@@ -12,8 +14,12 @@ const LIST_KEYS = ['teams', 'categories', 'athletes', 'courts', 'matches', 'ties
 // Cada torneio tem as suas partes e a sua versão, no mesmo banco
 const SCOPES = {
   t6: { keys: STATE_KEYS, meta: 'meta', prefix: '' },
-  t4: { keys: ['teams', 'ties', 'courts', 'rules'], meta: 'meta_t4', prefix: 't4_' }
+  t4: { keys: ['teams', 'ties', 'courts', 'rules'], meta: 'meta_t4', prefix: 't4_' },
+  fv: { keys: STATE_KEYS, meta: 'meta_fv', prefix: 'fv_' }
 };
+// Torneios em que as equipes entram com código. As equipes de futevôlei têm id começando com 'fv-'
+const TEAM_SCOPES = { t6: 'Torneio 6 Atletas', fv: 'Futevôlei' };
+const scopeOfTeam = (teamId) => (String(teamId || '').startsWith('fv-') ? 'fv' : 't6');
 const MAX_VALUE = 1_800_000; // limite do D1 por linha: 2 MB
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const ATTEMPT_WINDOW = 10 * 60;
@@ -171,7 +177,7 @@ const login = async (request, env) => {
   let secret = env.ADMIN_PASSWORD;
   if (!isAdmin) {
     secret = await env.DB.prepare('SELECT code FROM team_codes WHERE team_id = ?').bind(String(body.teamId || '')).first('code');
-    const { state } = await loadState(env, ['teams']);
+    const { state } = await loadState(env, ['teams'], scopeOfTeam(body.teamId));
     if (!state.teams?.some((t) => t.id === body.teamId)) secret = null;
   }
   const guess = isAdmin ? typed : cleanCode(typed);
@@ -228,12 +234,14 @@ const listCodes = async (env) => {
 // Com teamId troca o código da equipe (derruba quem estava logado), sorteado ou escolhido pelo
 // administrador (code); sem teamId sorteia os que faltam
 const createCodes = async (request, env) => {
-  const { teamId, code } = await readBody(request);
+  const { teamId, code, scope: wanted = 't6' } = await readBody(request);
+  const scope = teamId ? scopeOfTeam(teamId) : wanted;
+  if (!Object.hasOwn(TEAM_SCOPES, scope)) throw new ApiError(400, 'Torneio inválido.');
   const custom = code === undefined ? null : cleanCode(code);
   if (custom !== null && (!teamId || custom.length < 6 || custom.length > 12)) {
     throw new ApiError(400, 'O código precisa ter de 6 a 12 letras ou números.');
   }
-  const teams = (await loadState(env, ['teams'])).state.teams || [];
+  const teams = (await loadState(env, ['teams'], scope)).state.teams || [];
   const targets = teamId ? teams.filter((t) => t.id === teamId) : teams;
   if (targets.length === 0) throw new ApiError(404, 'Equipe não encontrada.');
   const sql = teamId
@@ -245,24 +253,29 @@ const createCodes = async (request, env) => {
 
 /* ---------- Equipe ---------- */
 
-const sideOf = (m, teamId) => (m.team1Id === teamId ? 1 : m.team2Id === teamId ? 2 : null);
+// Lados do jogo que são desta equipe. No futevôlei podem ser os dois (Dupla 1 x Dupla 2)
+const sidesOf = (m, teamId) => [1, 2].filter((side) => entryTeamId(m[`team${side}Id`]) === teamId);
 
 // Monta só o que a equipe pode ver. A escalação do adversário nunca sai do servidor.
-const teamView = (state, teamId) => {
+const teamView = (state, teamId, scope) => {
   const { teams = [], categories = [], athletes = [], courts = [], matches = [], scheduleConfig = {} } = state;
   const me = teams.find((t) => t.id === teamId);
   if (!me) throw new ApiError(401, 'Equipe não encontrada no torneio.');
 
+  const entrants = scope === 'fv' ? pairEntrants(teams) : teams;
   const myMatches = matches
-    .filter((m) => sideOf(m, teamId))
+    .filter((m) => sidesOf(m, teamId).length > 0)
     .sort(compareMatchOrder)
-    .map((m) => {
-      const side = sideOf(m, teamId);
+    .flatMap((m) => sidesOf(m, teamId).map((side) => ({ m, side })))
+    .map(({ m, side }) => {
       const other = side === 1 ? 2 : 1;
-      const opponent = teams.find((t) => t.id === m[`team${other}Id`]);
+      const opponent = entrants.find((t) => t.id === m[`team${other}Id`]);
       const confirmed = !!m[`lineupTeam${side}Confirmed`];
       return {
         id: m.id,
+        side,
+        pair: entryPair(m[`team${side}Id`]),
+        single: !!m.single,
         categoryId: m.categoryId,
         category: categories.find((c) => c.id === m.categoryId)?.name || '',
         phase: m.phase,
@@ -271,7 +284,10 @@ const teamView = (state, teamId) => {
         court: courts.find((c) => c.id === m.courtId)?.name || null,
         status: m.status,
         opponent: { name: opponent?.name || m[`team${other}Label`] || 'A definir', color: opponent?.color || null },
-        won: m.status === 'encerrada' ? m.winnerId === teamId : null,
+        won: m.status === 'encerrada' ? m.winnerId === m[`team${side}Id`] : null,
+        points: m.single ? [m.score?.[`gamesT${side}`] || 0, m.score?.[`gamesT${other}`] || 0] : null,
+        // Futevôlei: quem pode ser escalado nesta dupla
+        options: m.single && isLineupOpen(m) ? getPairOptions(athletes, matches, m[`team${side}Id`], m.categoryId) : null,
         series: [m.seriesScore?.[`winsT${side}`] || 0, m.seriesScore?.[`winsT${other}`] || 0],
         games: (m.games || []).map((g) => ({
           order: g.order,
@@ -290,17 +306,17 @@ const teamView = (state, teamId) => {
   const standings = categories.flatMap((cat) => {
     const groups = [
       ...new Set(
-        matches.filter((m) => m.categoryId === cat.id && m.stage === 'grupo' && sideOf(m, teamId)).map((m) => m.groupName)
+        matches.filter((m) => m.categoryId === cat.id && m.stage === 'grupo' && sidesOf(m, teamId).length > 0).map((m) => m.groupName)
       )
     ];
     return groups.map((group) => ({
       categoryId: cat.id,
       category: cat.name,
       group,
-      rows: calcGroupStandings(matches, teams, cat.id, group).map((r) => ({
+      rows: calcGroupStandings(matches, entrants, cat.id, group).map((r) => ({
         name: r.team.name,
         color: r.team.color,
-        mine: r.team.id === teamId,
+        mine: entryTeamId(r.team.id) === teamId,
         played: r.matchesPlayed,
         wins: r.wins,
         losses: r.losses,
@@ -311,6 +327,7 @@ const teamView = (state, teamId) => {
   });
 
   return {
+    scope,
     tournamentName: scheduleConfig.tournamentName?.trim() || DEFAULT_TOURNAMENT_NAME,
     team: { id: me.id, name: me.name, color: me.color, logoText: me.logoText, logoUrl: me.logoUrl },
     athletes: athletes.filter((a) => a.teamId === teamId).map((a) => ({ name: a.name, categoryId: a.categoryId })),
@@ -321,9 +338,10 @@ const teamView = (state, teamId) => {
 
 const teamOverview = async (env, url, teamId) => {
   const known = url.searchParams.get('rev');
-  if (known !== null && Number(known) === (await currentRev(env))) return json({ unchanged: true });
-  const { rev, state } = await loadState(env);
-  return json({ rev, ...teamView(state, teamId) });
+  const scope = scopeOfTeam(teamId);
+  if (known !== null && Number(known) === (await currentRev(env, scope))) return json({ unchanged: true });
+  const { rev, state } = await loadState(env, null, scope);
+  return json({ rev, ...teamView(state, teamId, scope) });
 };
 
 const splitPair = (str) => {
@@ -332,39 +350,49 @@ const splitPair = (str) => {
 };
 
 const submitLineup = async (request, env, teamId) => {
-  const { matchId, phase, pairs } = await readBody(request);
-  const size = phase === 'g3' ? 1 : 2;
+  const { matchId, phase, pairs, side: wantedSide } = await readBody(request);
+  const scope = scopeOfTeam(teamId);
+  const size = phase === 'g12' ? 2 : 1;
   const validShape =
     Array.isArray(pairs) && pairs.length === size && pairs.every((p) => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === 'string'));
-  if (!['g12', 'g3'].includes(phase) || !validShape) throw new ApiError(400, 'Escalação inválida.');
+  if (!['g12', 'g3', 'g1'].includes(phase) || !validShape) throw new ApiError(400, 'Escalação inválida.');
 
   // Se o administrador salvar no mesmo instante, lê de novo e repete toda a conferência
   for (let attempt = 0; attempt < 5; attempt++) {
-    const { rev, state } = await loadState(env, ['matches', 'athletes']);
+    const { rev, state } = await loadState(env, ['matches', 'athletes'], scope);
     const match = (state.matches || []).find((m) => m.id === matchId);
-    const side = match && sideOf(match, teamId);
+    const sides = match ? sidesOf(match, teamId) : [];
+    const side = wantedSide === undefined ? sides[0] : sides.find((s) => s === wantedSide);
     if (!side) throw new ApiError(404, 'Jogo não encontrado.');
     if (!isLineupOpen(match) || getLineupPhase(match) !== phase) throw new ApiError(403, 'A escalação deste jogo está encerrada.');
 
-    const roster = (state.athletes || []).filter((a) => a.teamId === teamId && a.categoryId === match.categoryId);
-    if (pairs.flat().some((n) => !roster.some((a) => a.name === n))) throw new ApiError(400, 'Escolha atletas inscritos nesta categoria.');
-
-    const chosen = pairs.map(([p1, p2]) => ({ p1, p2 }));
-    const saved = (n) => splitPair(match[`lineupGame${n}`]?.[`t${side}Players`]);
-    const check = validateTeamLineup({
-      allTeamAthletes: roster,
-      g1: phase === 'g3' ? saved(1) : chosen[0],
-      g2: phase === 'g3' ? saved(2) : chosen[1],
-      g3: phase === 'g3' ? chosen[0] : undefined,
-      isGame3Active: phase === 'g3'
-    });
-    if (!check.isValid) throw new ApiError(400, check.errors[0]);
+    if (phase === 'g1') {
+      const error = validatePair(pairs[0], getPairOptions(state.athletes || [], state.matches, match[`team${side}Id`], match.categoryId));
+      if (error) throw new ApiError(400, error);
+    } else checkSeriesLineup(state, match, side, teamId, phase, pairs);
 
     const updated = applyTeamLineup(match, side, phase, pairs.map((p) => p.join(' & ')));
-    const newRev = await saveState(env, rev, { matches: state.matches.map((m) => (m.id === matchId ? updated : m)) });
+    const newRev = await saveState(env, rev, { matches: state.matches.map((m) => (m.id === matchId ? updated : m)) }, scope);
     if (newRev !== null) return teamOverview(env, new URL('https://x/'), teamId);
   }
   throw new ApiError(409, 'O servidor está ocupado. Tente enviar de novo.');
+};
+
+// Regras do torneio de 6 atletas: revezamento entre os jogos da melhor de 3
+const checkSeriesLineup = (state, match, side, teamId, phase, pairs) => {
+  const roster = (state.athletes || []).filter((a) => a.teamId === teamId && a.categoryId === match.categoryId);
+  if (pairs.flat().some((n) => !roster.some((a) => a.name === n))) throw new ApiError(400, 'Escolha atletas inscritos nesta categoria.');
+
+  const chosen = pairs.map(([p1, p2]) => ({ p1, p2 }));
+  const saved = (n) => splitPair(match[`lineupGame${n}`]?.[`t${side}Players`]);
+  const check = validateTeamLineup({
+    allTeamAthletes: roster,
+    g1: phase === 'g3' ? saved(1) : chosen[0],
+    g2: phase === 'g3' ? saved(2) : chosen[1],
+    g3: phase === 'g3' ? chosen[0] : undefined,
+    isGame3Active: phase === 'g3'
+  });
+  if (!check.isValid) throw new ApiError(400, check.errors[0]);
 };
 
 /* ---------- Conexão ao vivo ---------- */
@@ -392,9 +420,14 @@ const handle = async (request, env) => {
     return liveRoom(env).fetch(request);
   }
   if (route === 'GET /api/teams') {
-    // Lista pública da tela de login: só o nome e a cor
-    const teams = isConfigured(env) ? (await loadState(env, ['teams'])).state.teams || [] : [];
-    return json({ teams: teams.map(({ id, name, color, logoText }) => ({ id, name, color, logoText })) });
+    // Lista pública da tela de login: só o nome, a cor e o torneio
+    if (!isConfigured(env)) return json({ teams: [] });
+    const lists = await Promise.all(
+      Object.entries(TEAM_SCOPES).map(async ([scope, tournament]) =>
+        ((await loadState(env, ['teams'], scope)).state.teams || []).map(({ id, name, color, logoText }) => ({ id, name, color, logoText, tournament }))
+      )
+    );
+    return json({ teams: lists.flat() });
   }
 
   if (url.pathname.startsWith('/api/admin/')) {

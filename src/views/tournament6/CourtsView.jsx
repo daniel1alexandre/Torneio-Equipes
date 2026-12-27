@@ -26,7 +26,7 @@ export const CourtsView = () => {
   const {
     courts,
     matches,
-    teams,
+    entrants,
     categories,
     addCourt,
     deleteCourt,
@@ -39,7 +39,7 @@ export const CourtsView = () => {
 
   const [showAddCourtModal, setShowAddCourtModal] = useState(false);
   const [newCourtName, setNewCourtName] = useState('');
-  const [newCourtSurface, setNewCourtSurface] = useState('Areia (Beach Tennis)');
+  const [newCourtSurface, setNewCourtSurface] = useState('Areia (Beach Tennis / Futevôlei)');
 
   // Drag and Drop State
   const [draggingMatchId, setDraggingMatchId] = useState(null);
@@ -267,8 +267,8 @@ export const CourtsView = () => {
             {courts.map((court) => {
               const currentMatch = matches.find((m) => m.id === court.currentMatchId);
               const isBusy = court.status === 'em_andamento' && currentMatch;
-              const team1 = teams.find((t) => t.id === currentMatch?.team1Id);
-              const team2 = teams.find((t) => t.id === currentMatch?.team2Id);
+              const team1 = entrants.find((t) => t.id === currentMatch?.team1Id);
+              const team2 = entrants.find((t) => t.id === currentMatch?.team2Id);
               const category = categories.find((c) => c.id === currentMatch?.categoryId);
               const isDragOver = dragOverCourtId === court.id;
 
@@ -599,8 +599,8 @@ export const CourtsView = () => {
             ) : (
               filteredPendingMatches.map((match) => {
                 const cat = categories.find((c) => c.id === match.categoryId);
-                const t1 = teams.find((t) => t.id === match.team1Id);
-                const t2 = teams.find((t) => t.id === match.team2Id);
+                const t1 = entrants.find((t) => t.id === match.team1Id);
+                const t2 = entrants.find((t) => t.id === match.team2Id);
                 const isDragging = draggingMatchId === match.id;
 
                 return (
