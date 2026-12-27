@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTournament } from '../../context/TournamentContext';
 import { formatMatchDate } from '../../utils/scheduler6';
+import { EXTRA_POINTS, TEAM_EXTRAS } from '../../utils/teamBonus';
 import {
   Award,
   Trophy,
@@ -19,6 +20,7 @@ export const StandingsView = () => {
     categories,
     matches,
     teams,
+    updateTeam,
     athletes,
     scoringRules,
     getCategoryStandings,
@@ -160,9 +162,14 @@ export const StandingsView = () => {
                   <th>Equipe</th>
                   <th style={{ textAlign: 'center' }}>🥇 Campeão</th>
                   <th style={{ textAlign: 'center' }}>🥈 Vice</th>
-                  <th style={{ textAlign: 'center' }}>🥉 3º Lugar</th>
-                  <th style={{ textAlign: 'center' }}>Vitórias (Jogos)</th>
-                  <th style={{ textAlign: 'right' }}>Total de Pontos</th>
+                  <th style={{ textAlign: 'center' }}>🥉 3º</th>
+                  <th style={{ textAlign: 'center' }}>Vitórias</th>
+                  {TEAM_EXTRAS.map((extra) => (
+                    <th key={extra.id} style={{ textAlign: 'center' }}>
+                      {extra.icon} {extra.label}
+                    </th>
+                  ))}
+                  <th style={{ textAlign: 'right' }}>Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -180,9 +187,10 @@ export const StandingsView = () => {
                         )}
                       </td>
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: '200px' }}>
                           <div
                             style={{
+                              flexShrink: 0,
                               width: '36px',
                               height: '36px',
                               borderRadius: 'var(--radius-sm)',
@@ -222,10 +230,28 @@ export const StandingsView = () => {
                         {row.bronze > 0 ? `${row.bronze}x 🥉` : '-'}
                       </td>
                       <td style={{ textAlign: 'center', fontWeight: 600 }}>
-                        {row.matchWins} vitórias
+                        {row.matchWins}
                       </td>
+                      {TEAM_EXTRAS.map((extra) => {
+                        const active = !!row.team.extras?.[extra.id];
+                        return (
+                          <td key={extra.id} style={{ textAlign: 'center' }}>
+                            <button
+                              type="button"
+                              aria-pressed={active}
+                              aria-label={`${extra.label} de ${row.team.name}`}
+                              title={active ? 'Clique para retirar os pontos' : `Clique se a equipe apresentou: ${extra.label}`}
+                              className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`}
+                              onClick={() => updateTeam(row.team.id, { extras: { ...row.team.extras, [extra.id]: !active } })}
+                            >
+                              {active && <Check size={13} />}
+                              <span>+{EXTRA_POINTS}</span>
+                            </button>
+                          </td>
+                        );
+                      })}
                       <td style={{ textAlign: 'right' }}>
-                        <span className="total-pts-highlight">{row.totalPoints} pts</span>
+                        <span className="total-pts-highlight" style={{ whiteSpace: 'nowrap' }}>{row.totalPoints} pts</span>
                       </td>
                     </tr>
                   );
@@ -237,7 +263,7 @@ export const StandingsView = () => {
           {/* Dica do cálculo */}
           <div style={{ marginTop: '1.25rem', padding: '0.85rem 1.25rem', background: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
             <span>
-              ℹ️ A pontuação geral soma a colocação final em cada categoria ({scoringRules.firstPlace} pts para campeão, {scoringRules.secondPlace} pts para vice, {scoringRules.thirdPlace} pts para 3º, etc.) + {scoringRules.bonusPerMatchWin} pts bônus por partida vencida.
+              ℹ️ A pontuação geral soma a colocação final em cada categoria ({scoringRules.firstPlace} pts para campeão, {scoringRules.secondPlace} pts para vice, {scoringRules.thirdPlace} pts para 3º, etc.) + {scoringRules.bonusPerMatchWin} pts bônus por partida vencida + {EXTRA_POINTS} pts para cada item apresentado pela equipe ({TEAM_EXTRAS.map((e) => e.label).join(' e ')}).
             </span>
           </div>
         </>

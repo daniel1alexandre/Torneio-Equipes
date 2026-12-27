@@ -59,7 +59,7 @@ Enquanto não houver senha, o app funciona só no navegador, sem login.
 - **Impressão da ordem dos jogos**: logo DB Eventos, nome do torneio, categoria e jogos em ordem, com espaço para escrever os resultados. Todos os relatórios usam o modelo `src/components/PrintReport.jsx`.
 - **Mapa das Quadras** com placar ao vivo.
 - **Chaveamento** (fase de grupos + mata-mata).
-- **Classificação** por categoria e pontuação geral das equipes.
+- **Classificação** por categoria e pontuação geral das equipes, com 10 pontos extras para cada item apresentado: **Uniforme** e **Bandeira** (botões na tabela *Geral de Equipes*).
 - **Equipes** e **Categorias** com inscrição de atletas.
 - **Regras & Pontuação** editáveis.
 

@@ -18,6 +18,7 @@ import {
 } from '../utils/lineupRules6';
 import { buildSchedule } from '../utils/scheduler6';
 import { calcGroupStandings } from '../utils/standings6';
+import { clearExtras, getExtraPoints } from '../utils/teamBonus';
 import { generatePersonName, categoryAthleteGenders } from '../utils/sampleNames';
 
 
@@ -428,6 +429,7 @@ export const TournamentProvider = ({ children }) => {
    * mantendo equipes, categorias, quadras e regras.
    */
   const clearAllAthletes = () => {
+    setTeams(clearExtras);
     setAthletes([]);
     setMatches([]);
     setCourts((prev) => prev.map((c) => ({ ...c, status: 'livre', currentMatchId: null, startTime: null })));
@@ -1333,7 +1335,7 @@ export const TournamentProvider = ({ children }) => {
     teams.forEach((team) => {
       teamStats[team.id] = {
         team: team,
-        totalPoints: 0,
+        totalPoints: getExtraPoints(team),
         matchWins: 0,
         gold: 0,
         silver: 0,
@@ -1618,6 +1620,7 @@ export const TournamentProvider = ({ children }) => {
 
   // Reset entire event: Cancel all brackets, erase all results and re-enable bracket generation for all categories
   const resetEvent = () => {
+    setTeams(clearExtras);
     const updatedMatches = [];
 
     const updatedCourts = courts.map((c) => ({
