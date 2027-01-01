@@ -1,24 +1,21 @@
 import React, { useState } from 'react';
 import { useTournament } from '../../context/TournamentContext';
-import { TeamLineupName } from '../../components/tournament6/TeamLineupName';
+import { ScheduleBoard } from '../../components/tournament6/ScheduleBoard';
 import { CategoryScheduleConfig } from '../../components/tournament6/CategoryScheduleConfig';
 import { PrintGameOrder } from '../../components/tournament6/PrintGameOrder';
-import { compareMatchOrder, formatMatchDate, getCategorySchedule } from '../../utils/scheduler6';
+import { getCategorySchedule } from '../../utils/scheduler6';
+import { positionOf } from '../../utils/scheduleBoard';
 import {
   Calendar,
   CalendarDays,
   Clock,
   CheckCircle,
   Trash2,
-  Tv,
   Printer,
-  Layers,
   Settings,
-  ListOrdered,
+  LayoutGrid,
   Check,
-  AlertCircle,
-  RotateCcw,
-  UserCheck
+  AlertCircle
 } from 'lucide-react';
 
 export const ScheduleView = () => {
@@ -29,16 +26,12 @@ export const ScheduleView = () => {
     scheduleConfig,
     setScheduleConfig,
     applyCourtCount,
-    moveMatch,
-    unassignMatchFromCourt,
-    clearAllSchedule,
-    setScoreModalMatch,
-    setCoachLineupMatch,
-    sport
+    placeMatches,
+    clearAllSchedule
   } = useTournament();
 
-  // 3 Sub-abas da Programação: 'config' | 'config_programacao' | 'lista_categoria'
-  const [subTab, setSubTab] = useState('config_programacao');
+  // 3 Sub-abas da Programação: 'config' | 'config_programacao' | 'quadro' (abre no quadro quando já há jogos com horário)
+  const [subTab, setSubTab] = useState(() => (matches.some((m) => m.startTime) ? 'quadro' : 'config_programacao'));
 
   // Estado local para a sub-aba de Configuração
   const [formCourts, setFormCourts] = useState(scheduleConfig?.courtCount || courts.length || 4);
@@ -47,7 +40,7 @@ export const ScheduleView = () => {
   const [formEndTime, setFormEndTime] = useState(scheduleConfig?.endTime || '20:00');
   const [configSuccessMsg, setConfigSuccessMsg] = useState(false);
 
-  // Filtro para a sub-aba Lista por Categoria
+  // Categoria destacada no quadro (também é a que sai na impressão)
   const [selectedCatFilter, setSelectedCatFilter] = useState('all');
 
   // Modal para alocação manual de horário e quadra
@@ -88,14 +81,38 @@ export const ScheduleView = () => {
     setTimeout(() => setConfigSuccessMsg(false), 3500);
   };
 
-  // Na lista filtrada imprime só a categoria escolhida; nas outras abas, todas
-  const printCategoryId = subTab === 'lista_categoria' ? selectedCatFilter : 'all';
+  // No quadro com uma categoria destacada imprime só a categoria escolhida; nas outras abas, todas
+  const printCategoryId = subTab === 'quadro' ? selectedCatFilter : 'all';
   const printCategoryName = categories.find((c) => c.id === printCategoryId)?.name;
+
+  // Última mudança do quadro, para desfazer: as posições de antes
+  const [undo, setUndo] = useState(null);
+  const handlePlace = (changes) => {
+    setUndo(Object.fromEntries(matches.filter((m) => changes[m.id]).map((m) => [m.id, positionOf(m)])));
+    placeMatches(changes);
+  };
+  const handleUndo = () => {
+    placeMatches(undo);
+    setUndo(null);
+  };
+
+  // Nas abas de configuração a programação pode ser refeita: o desfazer antigo deixa de valer
+  const openConfig = (tab) => {
+    setUndo(null);
+    setSubTab(tab);
+  };
+
+  const openEdit = (m) => {
+    setEditingScheduleMatch(m);
+    setEditCourtId(courts.some((c) => c.id === m.courtId) ? m.courtId : courts[0]?.id || '');
+    setEditTime(m.startTime || '09:00');
+    setEditDate(m.matchDate || getCategorySchedule(scheduleConfig, m.categoryId).days[0]?.date || '');
+  };
 
   const handleConfirmEditSchedule = (e) => {
     e.preventDefault();
     if (!editingScheduleMatch) return;
-    moveMatch(editingScheduleMatch.id, editCourtId, editTime, editDate || null);
+    handlePlace({ [editingScheduleMatch.id]: { courtId: editCourtId, startTime: editTime, matchDate: editDate || null } });
     setEditingScheduleMatch(null);
   };
 
@@ -109,7 +126,7 @@ export const ScheduleView = () => {
             <span>Programação Oficial do Torneio</span>
           </h2>
           <p>
-            Configure as quadras, defina os dias e horários de cada categoria e consulte a ordem dos jogos.
+            Configure as quadras, defina os dias e horários de cada categoria e mude os jogos de lugar nos mini cards.
           </p>
         </div>
 
@@ -125,7 +142,7 @@ export const ScheduleView = () => {
       <div style={{ display: 'flex', gap: '0.6rem', marginBottom: '1.75rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.85rem', flexWrap: 'wrap' }}>
         <button
           className={`btn ${subTab === 'config' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setSubTab('config')}
+          onClick={() => openConfig('config')}
         >
           <Settings size={16} />
           <span>1. Quadras & Duração</span>
@@ -133,18 +150,18 @@ export const ScheduleView = () => {
 
         <button
           className={`btn ${subTab === 'config_programacao' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setSubTab('config_programacao')}
+          onClick={() => openConfig('config_programacao')}
         >
           <CalendarDays size={16} />
           <span>2. Configuração de Programação</span>
         </button>
 
         <button
-          className={`btn ${subTab === 'lista_categoria' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setSubTab('lista_categoria')}
+          className={`btn ${subTab === 'quadro' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setSubTab('quadro')}
         >
-          <ListOrdered size={16} />
-          <span>3. Programação em Lista por Categoria</span>
+          <LayoutGrid size={16} />
+          <span>3. Jogos em Mini Cards</span>
         </button>
       </div>
 
@@ -302,199 +319,17 @@ export const ScheduleView = () => {
       )}
 
       {/* =========================================================================
-          SUB-ABA 3: LISTA POR CATEGORIA
+          SUB-ABA 3: TODOS OS JOGOS EM MINI CARDS
           ========================================================================= */}
-      {subTab === 'lista_categoria' && (
-        <div>
-          {/* Filtro de Categoria */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Filtrar Categoria:</span>
-            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-              <button
-                className={`btn btn-sm ${selectedCatFilter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setSelectedCatFilter('all')}
-              >
-                Todas as Categorias ({matches.length})
-              </button>
-              {categories.map((c) => {
-                const count = matches.filter((m) => m.categoryId === c.id).length;
-                return (
-                  <button
-                    key={c.id}
-                    className={`btn btn-sm ${selectedCatFilter === c.id ? 'btn-primary' : 'btn-secondary'}`}
-                    onClick={() => setSelectedCatFilter(c.id)}
-                  >
-                    {c.name} ({count})
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Listagem Agrupada por Categoria */}
-          {categories
-            .filter((cat) => selectedCatFilter === 'all' || cat.id === selectedCatFilter)
-            .map((cat) => {
-              const catMatches = matches
-                .filter((m) => m.categoryId === cat.id)
-                .sort(compareMatchOrder);
-
-              return (
-                <div key={cat.id} className="glass-card" style={{ marginBottom: '1.75rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-                    <div>
-                      <h3 style={{ color: '#fff', fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Layers size={18} color="#06b6d4" />
-                        <span>{cat.name}</span>
-                      </h3>
-                      <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                        {cat.level} • {cat.matchFormat}
-                      </span>
-                    </div>
-
-                    <span style={{ fontSize: '0.8rem', color: 'var(--accent-cyan)', fontWeight: 700 }}>
-                      {catMatches.filter((m) => m.startTime).length} de {catMatches.length} jogos com horário
-                    </span>
-                  </div>
-
-                  {catMatches.length === 0 ? (
-                    <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', padding: '1rem 0' }}>
-                      Nenhuma partida cadastrada nesta categoria.
-                    </p>
-                  ) : (
-                    <div className="standings-table-wrap">
-                      <table className="standings-table">
-                        <thead>
-                          <tr>
-                            <th style={{ width: '120px' }}>Dia / Horário</th>
-                            <th style={{ width: '130px' }}>Quadra</th>
-                            <th>Fase / Grupo</th>
-                            <th>Confronto (Equipe 1 x Equipe 2)</th>
-                            <th style={{ textAlign: 'center' }}>Placar / Status</th>
-                            <th style={{ textAlign: 'right' }}>Ações</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {catMatches.map((m) => {
-                            const court = courts.find((c) => c.id === m.courtId);
-                            const isLive = m.status === 'em_andamento';
-                            const isFinished = m.status === 'encerrada';
-                            const g1 = m.score?.gamesT1 ?? m.score?.set1?.[0] ?? 0;
-                            const g2 = m.score?.gamesT2 ?? m.score?.set1?.[1] ?? 0;
-
-                            return (
-                              <tr key={m.id} style={{ background: isLive ? 'rgba(239, 68, 68, 0.05)' : undefined }}>
-                                <td>
-                                  <strong style={{ color: m.startTime ? '#2dd4bf' : 'var(--text-muted)', fontSize: '0.9rem' }}>
-                                    {m.startTime ? `⏰ ${m.startTime}` : 'A definir'}
-                                  </strong>
-                                  {m.matchDate && (
-                                    <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{formatMatchDate(m.matchDate)}</div>
-                                  )}
-                                </td>
-                                <td>
-                                  {court ? (
-                                    <span style={{ color: '#fff', fontWeight: 600 }}>{court.name}</span>
-                                  ) : (
-                                    <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Sem quadra</span>
-                                  )}
-                                </td>
-                                <td>
-                                  <span style={{ color: 'var(--accent-cyan)', fontWeight: 600 }}>
-                                    {m.groupName ? `${m.groupName} • ` : ''}{m.phase}
-                                  </span>
-                                </td>
-                                <td>
-                                  <strong style={{ color: isFinished && m.winnerId === m.team1Id ? '#2dd4bf' : '#fff' }}>
-                                    <TeamLineupName match={m} side={1} />
-                                  </strong>
-                                  <span style={{ color: 'var(--text-muted)', margin: '0 6px' }}>vs</span>
-                                  <strong style={{ color: isFinished && m.winnerId === m.team2Id ? '#2dd4bf' : '#fff' }}>
-                                    <TeamLineupName match={m} side={2} />
-                                  </strong>
-                                  <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                                    {m.team1Players} x {m.team2Players}
-                                  </div>
-                                </td>
-                                <td style={{ textAlign: 'center' }}>
-                                  {isFinished ? (
-                                    <div>
-                                      <span style={{ color: '#00a896', fontWeight: 800 }}>
-                                        {m.seriesScore ? `${m.seriesScore.winsT1} x ${m.seriesScore.winsT2} (Fim MD3)` : `${g1} x ${g2} (Fim)`}
-                                      </span>
-                                    </div>
-                                  ) : isLive ? (
-                                    <div>
-                                      <span className="court-status-pill status-pill-live" style={{ fontSize: '0.65rem' }}>
-                                        {m.seriesScore ? `AO VIVO (${m.seriesScore.winsT1} x ${m.seriesScore.winsT2})` : `AO VIVO (${g1} x ${g2})`}
-                                      </span>
-                                    </div>
-                                  ) : (
-                                    <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                                      Agendada
-                                    </span>
-                                  )}
-                                </td>
-                                <td style={{ textAlign: 'right' }}>
-                                  <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
-                                    {!sport.isFutevolei && (
-                                      <button
-                                        className="btn btn-secondary btn-sm"
-                                        style={{
-                                          padding: '3px 8px',
-                                          fontSize: '0.72rem',
-                                          background: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
-                                          color: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'var(--primary)' : 'var(--accent-cyan)',
-                                          borderColor: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.4)' : 'rgba(6, 182, 212, 0.4)'
-                                        }}
-                                        onClick={() => setCoachLineupMatch(m)}
-                                        title="Escalação das duplas pelo técnico antes do jogo"
-                                      >
-                                        <UserCheck size={12} /> Escalar
-                                      </button>
-                                    )}
-                                    <button
-                                      className="btn btn-secondary btn-sm"
-                                      style={{ padding: '3px 8px', fontSize: '0.72rem' }}
-                                      onClick={() => {
-                                        setEditingScheduleMatch(m);
-                                        setEditCourtId(m.courtId || courts[0]?.id || '');
-                                        setEditTime(m.startTime || '09:00');
-                                        setEditDate(m.matchDate || getCategorySchedule(scheduleConfig, m.categoryId).days[0]?.date || '');
-                                      }}
-                                    >
-                                      Mover
-                                    </button>
-                                    {m.startTime && !isFinished && !isLive && (
-                                      <button
-                                        className="btn btn-secondary btn-sm"
-                                        style={{ padding: '3px 8px', fontSize: '0.72rem', color: '#f87171' }}
-                                        onClick={() => unassignMatchFromCourt(m.id)}
-                                        title="Tirar o horário e a quadra deste jogo"
-                                      >
-                                        <RotateCcw size={12} />
-                                      </button>
-                                    )}
-                                    <button
-                                      className="btn btn-primary btn-sm"
-                                      style={{ padding: '3px 8px', fontSize: '0.72rem' }}
-                                      onClick={() => setScoreModalMatch(m)}
-                                    >
-                                      <Tv size={12} /> Placar
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-        </div>
+      {subTab === 'quadro' && (
+        <ScheduleBoard
+          categoryId={selectedCatFilter}
+          onCategoryChange={setSelectedCatFilter}
+          onPlace={handlePlace}
+          onUndo={handleUndo}
+          canUndo={!!undo}
+          onEdit={openEdit}
+        />
       )}
 
       {/* =========================================================================
@@ -555,6 +390,7 @@ export const ScheduleView = () => {
                   <label>Horário do Confronto</label>
                   <input
                     type="time"
+                    required
                     className="form-control"
                     value={editTime}
                     onChange={(e) => setEditTime(e.target.value)}

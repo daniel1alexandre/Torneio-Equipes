@@ -9,7 +9,7 @@ import {
   isMatchLineupComplete,
   getLineupPhase
 } from '../utils/lineupRules6';
-import { buildSchedule } from '../utils/scheduler6';
+import { buildSchedule, isMatchLocked } from '../utils/scheduler6';
 import { calcGroupStandings } from '../utils/standings6';
 import { clearExtras, getExtraPoints } from '../utils/teamBonus';
 import { generatePersonName, categoryAthleteGenders, futevoleiPairGenders } from '../utils/sampleNames';
@@ -707,22 +707,9 @@ export const TournamentProvider = ({ sportId = 't6', children }) => {
     return result;
   };
 
-  // Mover partida para outra quadra / horário
-  const moveMatch = (matchId, newCourtId, newTime, newDate) => {
-    setMatches((prev) =>
-      prev.map((m) => {
-        if (m.id === matchId) {
-          return {
-            ...m,
-            courtId: newCourtId,
-            startTime: newTime !== undefined ? newTime : m.startTime,
-            matchDate: newDate !== undefined ? newDate : m.matchDate,
-            status: m.status === 'em_andamento' && newCourtId !== m.courtId ? 'agendada' : m.status
-          };
-        }
-        return m;
-      })
-    );
+  // Muda dia, horário e quadra de um ou mais jogos: { [id]: { matchDate, startTime, courtId } }
+  const placeMatches = (changes) => {
+    setMatches((prev) => prev.map((m) => (changes[m.id] && !isMatchLocked(m) ? { ...m, ...changes[m.id] } : m)));
   };
 
   // Live Score Updates (1 Set até 6 games, 5x5 vai a 7, 6x6 tiebreak de 7)
@@ -1829,7 +1816,7 @@ export const TournamentProvider = ({ sportId = 't6', children }) => {
         clearAllSchedule,
         applyCourtCount,
         generateScheduleFromConfig,
-        moveMatch,
+        placeMatches,
         unassignCourt,
         unassignMatchFromCourt,
         updateMatchScore,

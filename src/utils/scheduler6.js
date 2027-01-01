@@ -9,7 +9,7 @@ export const toMinutes = (time) => {
   return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
 };
 
-const toTime = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+export const toTime = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
@@ -60,7 +60,19 @@ export const validateCategorySchedules = (config, categories) => {
 };
 
 // Grupos antes das semifinais, semifinais antes das decisões
-const stageRank = (m) => (m.stage === 'grupo' ? 0 : m.round || 1);
+export const stageRank = (m) => (m.stage === 'grupo' ? 0 : m.round || 1);
+
+// Jogo que já começou ou terminou não muda de horário nem de quadra
+export const isMatchLocked = (m) => m.status === 'encerrada' || m.status === 'em_andamento';
+
+// Quem está no jogo: as equipes na categoria e os atletas inscritos
+export const matchPeople = (m, athletes) =>
+  [m.team1Id, m.team2Id].filter(Boolean).flatMap((entryId) => [
+    `${entryId}#${m.categoryId}`,
+    ...athletes
+      .filter((a) => a.categoryId === m.categoryId && isAthleteOf(a, entryId))
+      .map((a) => `${entryTeamId(entryId)}|${a.name.trim().toLowerCase()}`)
+  ]);
 
 /**
  * Distribui os jogos nas quadras respeitando:
@@ -72,23 +84,14 @@ const stageRank = (m) => (m.stage === 'grupo' ? 0 : m.round || 1);
  */
 export const buildSchedule = ({ matches, courts, categories, athletes, config }) => {
   const duration = Number(config.matchDuration) || 45;
-  const isLocked = (m) => m.status === 'encerrada' || m.status === 'em_andamento';
   const placed = []; // { id, date, start, end, courtId, people, categoryId, rank }
   const unplaced = {};
   const result = {};
 
-  const peopleOf = (m) =>
-    [m.team1Id, m.team2Id].filter(Boolean).flatMap((entryId) => [
-      `${entryId}#${m.categoryId}`,
-      ...athletes
-        .filter((a) => a.categoryId === m.categoryId && isAthleteOf(a, entryId))
-        .map((a) => `${entryTeamId(entryId)}|${a.name.trim().toLowerCase()}`)
-    ]);
-
   const addPlaced = (m, date, start, courtId) =>
-    placed.push({ date, start, end: start + duration, courtId, people: peopleOf(m), categoryId: m.categoryId, rank: stageRank(m) });
+    placed.push({ date, start, end: start + duration, courtId, people: matchPeople(m, athletes), categoryId: m.categoryId, rank: stageRank(m) });
 
-  matches.filter(isLocked).forEach((m) => {
+  matches.filter(isMatchLocked).forEach((m) => {
     if (m.matchDate && m.startTime) addPlaced(m, m.matchDate, toMinutes(m.startTime), m.courtId);
   });
 
@@ -106,7 +109,7 @@ export const buildSchedule = ({ matches, courts, categories, athletes, config })
         .sort((a, b) => stageRank(a) - stageRank(b) || /grande final/i.test(a.phase) - /grande final/i.test(b.phase) || (a.matchNumber || 0) - (b.matchNumber || 0))
         .map((match, order) => ({ match, order, catIndex, time: availableTime(cat.id) }))
     )
-    .filter(({ match }) => !isLocked(match))
+    .filter(({ match }) => !isMatchLocked(match))
     .sort((a, b) => a.order - b.order || a.time - b.time || a.catIndex - b.catIndex);
 
   // Quadras disputadas por categorias com quadra escolhida ficam por último para as demais
@@ -121,7 +124,7 @@ export const buildSchedule = ({ matches, courts, categories, athletes, config })
   queue.forEach(({ match }) => {
     const catId = match.categoryId;
     const rank = stageRank(match);
-    const people = peopleOf(match);
+    const people = matchPeople(match, athletes);
     const days = [...getCategorySchedule(config, catId).days].sort((a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`));
     const previous = placed.filter((p) => p.categoryId === catId && p.rank < rank);
     let slot = null;
@@ -158,7 +161,7 @@ export const buildSchedule = ({ matches, courts, categories, athletes, config })
 
   return {
     matches: matches.map((m) =>
-      isLocked(m) ? m : { ...m, ...(result[m.id] || { matchDate: null, startTime: null, courtId: null }) }
+      isMatchLocked(m) ? m : { ...m, ...(result[m.id] || { matchDate: null, startTime: null, courtId: null }) }
     ),
     scheduledCount: Object.keys(result).length,
     unplaced

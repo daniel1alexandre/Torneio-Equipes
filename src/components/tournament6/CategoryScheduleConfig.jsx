@@ -78,7 +78,7 @@ export const CategoryScheduleConfig = () => {
     const missing = categories.filter((c) => unplaced[c.id]).map((c) => `${c.name}: ${unplaced[c.id]} jogo(s) não couberam. Aumente o período, adicione um dia ou marque mais quadras.`);
     setFeedback({
       type: missing.length > 0 ? 'warn' : 'ok',
-      lines: [`${scheduledCount} jogos programados. Veja a ordem na aba 3.`, ...missing]
+      lines: [`${scheduledCount} jogos programados. Veja e mude os jogos na aba 3.`, ...missing]
     });
   };
 
