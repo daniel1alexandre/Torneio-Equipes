@@ -89,9 +89,15 @@ export const initialScoringRulesFv = {
 - Campeão: 100 | Vice: 70 | 3º lugar: 50 | 4º lugar: 35 | Eliminado nas quartas: 20
 - Cada vitória: +5 pontos
 
-4. ESCALAÇÃO:
-- Obrigatória antes de cada jogo. Reserva que jogar por uma dupla não pode jogar pela outra na mesma categoria.
+4. DUPLAS FIXAS:
+- Cada dupla joga o torneio inteiro com os mesmos atletas. Troca por reserva, só com a autorização da organização.
 
 5. TOLERÂNCIA:
 - Máximo de 10 minutos para apresentação na quadra.`
 };
+
+// Regulamentos salvos antes das duplas fixas ainda têm a regra de escalação: troca só esse trecho
+const OLD_RULE = /4\. ESCALAÇÃO:\r?\n- Obrigatória antes de cada jogo\.[^\r\n]*/;
+const [NEW_RULE] = initialScoringRulesFv.rulesText.match(/4\. DUPLAS FIXAS:\r?\n[^\r\n]*/);
+export const withoutLineupRule = (rules) =>
+  OLD_RULE.test(rules?.rulesText || '') ? { ...rules, rulesText: rules.rulesText.replace(OLD_RULE, NEW_RULE) } : rules;

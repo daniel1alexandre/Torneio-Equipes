@@ -44,7 +44,6 @@ export const SPORTS = {
     matchFormat: 'Set único de 18 pontos (2 de vantagem)',
     bracketIntro: 'Cada dupla joga separada: grupos sorteados e depois mata-mata. Todos os jogos em set único de 18 pontos.',
     sampleHint: '2 duplas por categoria, com 1 homem e 1 mulher em cada dupla na Mista',
-    lineupHint: 'Escalar as duas duplas antes do jogo',
     resultColumns: ['Placar']
   }
 };

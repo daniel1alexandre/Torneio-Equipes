@@ -418,21 +418,23 @@ export const BracketsView = () => {
 
                             {/* Ações */}
                             <div style={{ display: 'flex', gap: '6px', marginTop: '0.25rem' }}>
-                              <button
-                                className="btn btn-secondary btn-sm"
-                                style={{
-                                  flex: 1,
-                                  padding: '3px',
-                                  fontSize: '0.7rem',
-                                  background: isMatchLineupComplete(m) ? 'rgba(0, 168, 150, 0.15)' : 'rgba(255, 183, 3, 0.15)',
-                                  color: isMatchLineupComplete(m) ? 'var(--primary)' : 'var(--accent-amber)'
-                                }}
-                                onClick={() => setCoachLineupMatch(m)}
-                                title={sport.lineupHint}
-                              >
-                                <UserCheck size={11} />
-                                <span>{isMatchLineupComplete(m) ? 'Escalação ✓' : 'Escalar'}</span>
-                              </button>
+                              {!sport.isFutevolei && (
+                                <button
+                                  className="btn btn-secondary btn-sm"
+                                  style={{
+                                    flex: 1,
+                                    padding: '3px',
+                                    fontSize: '0.7rem',
+                                    background: isMatchLineupComplete(m) ? 'rgba(0, 168, 150, 0.15)' : 'rgba(255, 183, 3, 0.15)',
+                                    color: isMatchLineupComplete(m) ? 'var(--primary)' : 'var(--accent-amber)'
+                                  }}
+                                  onClick={() => setCoachLineupMatch(m)}
+                                  title={sport.lineupHint}
+                                >
+                                  <UserCheck size={11} />
+                                  <span>{isMatchLineupComplete(m) ? 'Escalação ✓' : 'Escalar'}</span>
+                                </button>
+                              )}
                               {!isFinished && (
                                 <button
                                   className="btn btn-secondary btn-sm"
@@ -589,22 +591,24 @@ export const BracketsView = () => {
 
                               {/* Ações */}
                               <div className="bracket-actions-row">
-                                <button
-                                  className="btn btn-secondary btn-sm"
-                                  style={{
-                                    flex: 1,
-                                    padding: '4px',
-                                    fontSize: '0.72rem',
-                                    background: isMatchLineupComplete(m) ? 'rgba(0, 168, 150, 0.15)' : 'rgba(255, 183, 3, 0.15)',
-                                    color: isMatchLineupComplete(m) ? 'var(--primary)' : 'var(--accent-amber)'
-                                  }}
-                                  onClick={() => setCoachLineupMatch(m)}
-                                  disabled={!m.team1Id || !m.team2Id}
-                                  title={sport.lineupHint}
-                                >
-                                  <UserCheck size={11} />
-                                  <span>{isMatchLineupComplete(m) ? 'Escalação ✓' : 'Escalar'}</span>
-                                </button>
+                                {!sport.isFutevolei && (
+                                  <button
+                                    className="btn btn-secondary btn-sm"
+                                    style={{
+                                      flex: 1,
+                                      padding: '4px',
+                                      fontSize: '0.72rem',
+                                      background: isMatchLineupComplete(m) ? 'rgba(0, 168, 150, 0.15)' : 'rgba(255, 183, 3, 0.15)',
+                                      color: isMatchLineupComplete(m) ? 'var(--primary)' : 'var(--accent-amber)'
+                                    }}
+                                    onClick={() => setCoachLineupMatch(m)}
+                                    disabled={!m.team1Id || !m.team2Id}
+                                    title={sport.lineupHint}
+                                  >
+                                    <UserCheck size={11} />
+                                    <span>{isMatchLineupComplete(m) ? 'Escalação ✓' : 'Escalar'}</span>
+                                  </button>
+                                )}
                                 {!isFinished && (
                                   <button
                                     className="btn btn-secondary btn-sm"

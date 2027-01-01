@@ -27,7 +27,7 @@ const TABS_T6 = [
   { id: 'rules', label: 'Regras & Pontuação', icon: Sliders }
 ];
 
-// Só aparece com o acesso online ativado
+// Só no torneio de 6 atletas, com o acesso online ativado (no futevôlei as duplas são fixas)
 const TAB_LINEUPS = { id: 'lineups', label: 'Acesso & Escalações', icon: UserCheck };
 
 // Botão do torneio escolhido, ao lado de Início
@@ -60,7 +60,7 @@ export const Navbar = ({ tournamentMode, setTournamentMode }) => {
   const current = CURRENT[tournamentMode];
   const isT6 = tournamentMode === 'tournament6' || tournamentMode === 'futevolei';
   const isT4 = tournamentMode === 'tournament4';
-  const tabs = isT6 ? (isOnline ? [TABS_T6[0], TAB_LINEUPS, ...TABS_T6.slice(1)] : TABS_T6) : isT4 ? TABS_T4 : [];
+  const tabs = isT6 ? (isOnline && tournamentMode === 'tournament6' ? [TABS_T6[0], TAB_LINEUPS, ...TABS_T6.slice(1)] : TABS_T6) : isT4 ? TABS_T4 : [];
   const activeTab = isT6 ? activeTab6 : activeTab4;
   const setActiveTab = isT6 ? setActiveTab6 : setActiveTab4;
   const liveCount = isT6 ? liveCount6 : liveCount4;

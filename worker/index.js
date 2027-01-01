@@ -4,7 +4,7 @@ import { applyTeamLineup, getLineupPhase, isLineupOpen, validateTeamLineup } fro
 import { DEFAULT_TOURNAMENT_NAME, compareMatchOrder } from '../src/utils/scheduler6.js';
 import { calcGroupStandings } from '../src/utils/standings6.js';
 import { entryPair, entryTeamId, pairEntrants } from '../src/utils/entrants.js';
-import { getPairOptions, validatePair } from '../src/utils/futevolei.js';
+import { pairNames } from '../src/utils/futevolei.js';
 import { waitUntil } from 'cloudflare:workers';
 
 export { LiveRoom } from './live.js';
@@ -286,8 +286,6 @@ const teamView = (state, teamId, scope) => {
         opponent: { name: opponent?.name || m[`team${other}Label`] || 'A definir', color: opponent?.color || null },
         won: m.status === 'encerrada' ? m.winnerId === m[`team${side}Id`] : null,
         points: m.single ? [m.score?.[`gamesT${side}`] || 0, m.score?.[`gamesT${other}`] || 0] : null,
-        // Futevôlei: quem pode ser escalado nesta dupla
-        options: m.single && isLineupOpen(m) ? getPairOptions(athletes, matches, m[`team${side}Id`], m.categoryId) : null,
         series: [m.seriesScore?.[`winsT${side}`] || 0, m.seriesScore?.[`winsT${other}`] || 0],
         games: (m.games || []).map((g) => ({
           order: g.order,
@@ -296,7 +294,10 @@ const teamView = (state, teamId, scope) => {
         })),
         lineupOpen: isLineupOpen(m) ? getLineupPhase(m) : null,
         lineupConfirmed: confirmed,
-        lineup: [1, 2, 3].map((n) => {
+        // Futevôlei: dupla fixa, sempre a cadastrada (jogo encerrado guarda quem jogou)
+        lineup: m.single
+          ? [m.status === 'encerrada' ? m[`team${side}Players`] : pairNames(athletes, m[`team${side}Id`], m.categoryId) || null]
+          : [1, 2, 3].map((n) => {
           const pair = m[`lineupGame${n}`]?.[`t${side}Players`];
           return confirmed && pair && !/a definir/i.test(pair) ? pair : null;
         })
@@ -350,26 +351,22 @@ const splitPair = (str) => {
 };
 
 const submitLineup = async (request, env, teamId) => {
-  const { matchId, phase, pairs, side: wantedSide } = await readBody(request);
+  const { matchId, phase, pairs } = await readBody(request);
   const scope = scopeOfTeam(teamId);
   const size = phase === 'g12' ? 2 : 1;
   const validShape =
     Array.isArray(pairs) && pairs.length === size && pairs.every((p) => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === 'string'));
-  if (!['g12', 'g3', 'g1'].includes(phase) || !validShape) throw new ApiError(400, 'Escalação inválida.');
+  if (!['g12', 'g3'].includes(phase) || !validShape) throw new ApiError(400, 'Escalação inválida.');
 
   // Se o administrador salvar no mesmo instante, lê de novo e repete toda a conferência
   for (let attempt = 0; attempt < 5; attempt++) {
     const { rev, state } = await loadState(env, ['matches', 'athletes'], scope);
     const match = (state.matches || []).find((m) => m.id === matchId);
-    const sides = match ? sidesOf(match, teamId) : [];
-    const side = wantedSide === undefined ? sides[0] : sides.find((s) => s === wantedSide);
+    const [side] = match ? sidesOf(match, teamId) : [];
     if (!side) throw new ApiError(404, 'Jogo não encontrado.');
     if (!isLineupOpen(match) || getLineupPhase(match) !== phase) throw new ApiError(403, 'A escalação deste jogo está encerrada.');
 
-    if (phase === 'g1') {
-      const error = validatePair(pairs[0], getPairOptions(state.athletes || [], state.matches, match[`team${side}Id`], match.categoryId));
-      if (error) throw new ApiError(400, error);
-    } else checkSeriesLineup(state, match, side, teamId, phase, pairs);
+    checkSeriesLineup(state, match, side, teamId, phase, pairs);
 
     const updated = applyTeamLineup(match, side, phase, pairs.map((p) => p.join(' & ')));
     const newRev = await saveState(env, rev, { matches: state.matches.map((m) => (m.id === matchId ? updated : m)) }, scope);
@@ -422,9 +419,14 @@ const handle = async (request, env) => {
   if (route === 'GET /api/teams') {
     // Lista pública da tela de login: só o nome, a cor e o torneio
     if (!isConfigured(env)) return json({ teams: [] });
+    // No futevôlei não há escalação nem tela de códigos: só aparece quem já tem um código
+    const { results } = await env.DB.prepare('SELECT team_id FROM team_codes').all();
+    const canLogin = (scope, id) => scope !== 'fv' || results.some((r) => r.team_id === id);
     const lists = await Promise.all(
       Object.entries(TEAM_SCOPES).map(async ([scope, tournament]) =>
-        ((await loadState(env, ['teams'], scope)).state.teams || []).map(({ id, name, color, logoText }) => ({ id, name, color, logoText, tournament }))
+        ((await loadState(env, ['teams'], scope)).state.teams || [])
+          .filter((t) => canLogin(scope, t.id))
+          .map(({ id, name, color, logoText }) => ({ id, name, color, logoText, tournament }))
       )
     );
     return json({ teams: lists.flat() });

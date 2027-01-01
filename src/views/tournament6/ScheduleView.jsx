@@ -33,7 +33,8 @@ export const ScheduleView = () => {
     unassignMatchFromCourt,
     clearAllSchedule,
     setScoreModalMatch,
-    setCoachLineupMatch
+    setCoachLineupMatch,
+    sport
   } = useTournament();
 
   // 3 Sub-abas da Programação: 'config' | 'config_programacao' | 'lista_categoria'
@@ -436,20 +437,22 @@ export const ScheduleView = () => {
                                 </td>
                                 <td style={{ textAlign: 'right' }}>
                                   <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
-                                    <button
-                                      className="btn btn-secondary btn-sm"
-                                      style={{
-                                        padding: '3px 8px',
-                                        fontSize: '0.72rem',
-                                        background: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
-                                        color: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'var(--primary)' : 'var(--accent-cyan)',
-                                        borderColor: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.4)' : 'rgba(6, 182, 212, 0.4)'
-                                      }}
-                                      onClick={() => setCoachLineupMatch(m)}
-                                      title="Escalação das duplas pelo técnico antes do jogo"
-                                    >
-                                      <UserCheck size={12} /> Escalar
-                                    </button>
+                                    {!sport.isFutevolei && (
+                                      <button
+                                        className="btn btn-secondary btn-sm"
+                                        style={{
+                                          padding: '3px 8px',
+                                          fontSize: '0.72rem',
+                                          background: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.15)' : 'rgba(6, 182, 212, 0.15)',
+                                          color: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'var(--primary)' : 'var(--accent-cyan)',
+                                          borderColor: m.lineupTeam1Confirmed && m.lineupTeam2Confirmed ? 'rgba(0, 168, 150, 0.4)' : 'rgba(6, 182, 212, 0.4)'
+                                        }}
+                                        onClick={() => setCoachLineupMatch(m)}
+                                        title="Escalação das duplas pelo técnico antes do jogo"
+                                      >
+                                        <UserCheck size={12} /> Escalar
+                                      </button>
+                                    )}
                                     <button
                                       className="btn btn-secondary btn-sm"
                                       style={{ padding: '3px 8px', fontSize: '0.72rem' }}

@@ -1,7 +1,7 @@
 // Regras do Torneio de Futevôlei: cada equipe tem 2 duplas por categoria e cada dupla joga separada.
 // Jogos em set único; grupos e depois mata-mata.
 import { calcGroupStandings } from './standings6.js';
-import { entryPair, entryTeamId, isAthleteOf } from './entrants.js';
+import { entryTeamId, isAthleteOf } from './entrants.js';
 
 export const SET_POINTS = 18;
 export const SET_LEAD = 2;
@@ -91,6 +91,17 @@ const roundRobin = (group) => {
 
 export const pairNames = (athletes, entryId, categoryId) =>
   athletes.filter((a) => a.categoryId === categoryId && isAthleteOf(a, entryId)).map((a) => a.name).join(' & ');
+
+/**
+ * As duplas são fixas: quem joga é sempre a dupla cadastrada em Equipes.
+ * Jogo encerrado guarda os nomes de quem jogou, mesmo que a dupla mude depois.
+ */
+export const withFixedPairs = (matches, athletes) =>
+  matches.map((m) => {
+    if (!m.single || m.status === 'encerrada') return m;
+    const [p1, p2] = [1, 2].map((side) => (m[`team${side}Id`] && pairNames(athletes, m[`team${side}Id`], m.categoryId)) || 'A definir');
+    return p1 === m.team1Players && p2 === m.team2Players ? m : { ...m, team1Players: p1, team2Players: p2 };
+  });
 
 /** Gera os jogos de uma categoria: grupos sorteados e mata-mata em aberto. */
 export const buildFutevoleiMatches = ({ categoryId, entrants, athletes, size }) => {
@@ -215,30 +226,28 @@ export const seedKnockout = (qualifiers) => {
 
 const hasStarted = (m) => m.status === 'encerrada' || m.status === 'em_andamento';
 
-// Coloca uma dupla em um dos lados do jogo. Se mudou a dupla, a escalação antiga daquele lado é apagada
+// Coloca uma dupla em um dos lados do jogo
 const setSide = (match, slot, entrant, label, athletes) => {
   if (match[`team${slot}Id`] === entrant.id) return match;
   const next = {
     ...match,
-    lineupOpen: null,
     [`team${slot}Id`]: entrant.id,
     [`team${slot}Label`]: label,
-    [`team${slot}Players`]: pairNames(athletes, entrant.id, match.categoryId) || 'A definir',
-    [`lineupTeam${slot}Confirmed`]: false,
-    lineupGame1: { ...match.lineupGame1, [`t${slot}Players`]: '' }
+    [`team${slot}Players`]: pairNames(athletes, entrant.id, match.categoryId) || 'A definir'
   };
   return { ...next, status: next.team1Id && next.team2Id && !hasStarted(match) ? 'agendada' : match.status };
 };
 
 /** Encerra o jogo, leva vencedor e perdedor adiante e, no fim dos grupos, monta o mata-mata. */
-export const finishFutevoleiMatch = ({ matches, matchId, winnerId, entrants, athletes }) => {
+export const finishFutevoleiMatch = ({ matches: saved, matchId, winnerId, entrants, athletes }) => {
+  const matches = withFixedPairs(saved, athletes);
   const current = matches.find((m) => m.id === matchId);
   if (!current) return matches;
   const winner = entrants.find((e) => e.id === winnerId);
   const loser = entrants.find((e) => e.id === (winnerId === current.team1Id ? current.team2Id : current.team1Id));
 
   const updated = matches.map((m) => {
-    if (m.id === matchId) return { ...m, status: 'encerrada', winnerId, lineupOpen: null, score: { ...m.score, currentPoints: 'Encerrado' } };
+    if (m.id === matchId) return { ...m, status: 'encerrada', winnerId, score: { ...m.score, currentPoints: 'Encerrado' } };
     if (hasStarted(m)) return m; // correção de placar não mexe em jogo que já começou
     if (winner && m.id === current.nextMatchId) return setSide(m, current.nextMatchSlot, winner, winner.name, athletes);
     if (loser && m.id === current.thirdPlaceMatchId) return setSide(m, current.thirdPlaceMatchSlot, loser, loser.name, athletes);
@@ -258,31 +267,4 @@ export const finishFutevoleiMatch = ({ matches, matchId, winnerId, entrants, ath
     const label = (row) => `${row.team.name} (${row.position + 1}º ${row.group.replace('Grupo ', '')})`;
     return setSide(setSide(m, 1, game[0].team, label(game[0]), athletes), 2, game[1].team, label(game[1]), athletes);
   });
-};
-
-/**
- * Atletas que podem jogar por uma dupla neste jogo: os dois titulares e os reservas da equipe na
- * categoria. Reserva que já foi escalado por uma dupla não pode jogar pela outra.
- */
-export const getPairOptions = (athletes, matches, entryId, categoryId) => {
-  const teamId = entryTeamId(entryId);
-  const otherId = `${teamId}#${entryPair(entryId) === 1 ? 2 : 1}`;
-  const usedByOther = new Set(
-    matches
-      .filter((m) => m.categoryId === categoryId)
-      .flatMap((m) => [1, 2].filter((s) => m[`team${s}Id`] === otherId && m[`lineupTeam${s}Confirmed`]).flatMap((s) => (m.lineupGame1?.[`t${s}Players`] || '').split(' & ')))
-  );
-  return athletes
-    .filter((a) => a.teamId === teamId && a.categoryId === categoryId)
-    .filter((a) => a.pair === entryPair(entryId) || (!a.pair && !usedByOther.has(a.name)))
-    .sort((a, b) => (b.pair || 0) - (a.pair || 0))
-    .map((a) => a.name);
-};
-
-/** Devolve a mensagem de erro da dupla escolhida, ou null se estiver certa. */
-export const validatePair = (pair, options) => {
-  if (pair.length !== 2 || pair.some((n) => !n)) return 'Escolha os 2 atletas da dupla.';
-  if (pair[0] === pair[1]) return 'Escolha dois atletas diferentes para a dupla.';
-  if (pair.some((n) => !options.includes(n))) return 'Escolha atletas inscritos nesta dupla ou reservas livres.';
-  return null;
 };

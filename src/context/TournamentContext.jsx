@@ -1,14 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useTournamentSync } from '../online/useTournamentSync';
 import { SPORTS } from '../data/sports';
-import { TEAM_COUNTS, presetTeamsFv } from '../data/mockFutevolei';
+import { TEAM_COUNTS, presetTeamsFv, withoutLineupRule } from '../data/mockFutevolei';
 
 import {
   createDefaultBestOf3Games,
   normalizeMatchBestOf3,
   isMatchLineupComplete,
-  getLineupPhase,
-  applyTeamLineup
+  getLineupPhase
 } from '../utils/lineupRules6';
 import { buildSchedule } from '../utils/scheduler6';
 import { calcGroupStandings } from '../utils/standings6';
@@ -16,7 +15,7 @@ import { clearExtras, getExtraPoints } from '../utils/teamBonus';
 import { generatePersonName, categoryAthleteGenders, futevoleiPairGenders } from '../utils/sampleNames';
 import { PAIRS, entryPair, entryTeamId, isAthleteOf, pairEntrants } from '../utils/entrants';
 import { isFinalPhase, isQuarterPhase, isThirdPhase } from '../utils/phases';
-import { buildFutevoleiMatches, describeQualifiers, finishFutevoleiMatch, getQualifiers, groupSizeOf } from '../utils/futevolei';
+import { buildFutevoleiMatches, describeQualifiers, finishFutevoleiMatch, getQualifiers, groupSizeOf, withFixedPairs } from '../utils/futevolei';
 
 // Um contexto por torneio: os dois ficam abertos ao mesmo tempo, cada um com seus dados
 const Contexts = { t6: createContext(), fv: createContext() };
@@ -58,16 +57,21 @@ export const TournamentProvider = ({ sportId = 't6', children }) => {
     return saved ? JSON.parse(saved) : initialCourts;
   });
 
-  const [matches, setMatches] = useState(() => {
+  const [savedMatches, setMatches] = useState(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY}_matches`);
     const raw = saved ? JSON.parse(saved) : initialMatches;
     return raw.map(normalizeMatchBestOf3);
   });
 
-  const [scoringRules, setScoringRules] = useState(() => {
+  // No futevôlei as duplas são fixas: os jogos mostram sempre a dupla cadastrada em Equipes
+  const matches = useMemo(() => (isFutevolei ? withFixedPairs(savedMatches, athletes) : savedMatches), [isFutevolei, savedMatches, athletes]);
+
+  const [savedRules, setScoringRules] = useState(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY}_scoringRules`);
     return saved ? JSON.parse(saved) : initialScoringRules;
   });
+
+  const scoringRules = useMemo(() => (isFutevolei ? withoutLineupRule(savedRules) : savedRules), [isFutevolei, savedRules]);
 
   const [scheduleConfig, setScheduleConfig] = useState(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY}_scheduleConfig`);
@@ -88,8 +92,8 @@ export const TournamentProvider = ({ sportId = 't6', children }) => {
 
   // Dados online: grava no servidor e recebe as escalações enviadas pelas equipes
   const syncState = useMemo(
-    () => ({ teams, categories, athletes, courts, matches, scoringRules, scheduleConfig }),
-    [teams, categories, athletes, courts, matches, scoringRules, scheduleConfig]
+    () => ({ teams, categories, athletes, courts, matches: savedMatches, scoringRules: savedRules, scheduleConfig }),
+    [teams, categories, athletes, courts, savedMatches, savedRules, scheduleConfig]
   );
   const applyRemoteState = useCallback((next) => {
     if (next.teams) setTeams(next.teams);
@@ -111,15 +115,6 @@ export const TournamentProvider = ({ sportId = 't6', children }) => {
   const setLineupWindow = (matchIds, open) => {
     setMatches((prev) =>
       prev.map((m) => (matchIds.includes(m.id) ? { ...m, lineupOpen: open ? getLineupPhase(m) : null } : m))
-    );
-  };
-
-  // Futevôlei: salva a dupla dos lados informados, ex.: { 1: ['Ana', 'Bia'], 2: [...] }
-  const savePairLineup = (matchId, pairs) => {
-    setMatches((prev) =>
-      prev.map((m) =>
-        m.id === matchId ? Object.entries(pairs).reduce((next, [side, pair]) => applyTeamLineup(next, Number(side), 'g1', [pair.join(' & ')]), m) : m
-      )
     );
   };
 
@@ -298,16 +293,16 @@ export const TournamentProvider = ({ sportId = 't6', children }) => {
   }, [courts, STORAGE_KEY]);
 
   useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_matches`, JSON.stringify(matches));
-  }, [matches, STORAGE_KEY]);
+    localStorage.setItem(`${STORAGE_KEY}_matches`, JSON.stringify(savedMatches));
+  }, [savedMatches, STORAGE_KEY]);
 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY}_scheduleConfig`, JSON.stringify(scheduleConfig));
   }, [scheduleConfig, STORAGE_KEY]);
 
   useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_scoringRules`, JSON.stringify(scoringRules));
-  }, [scoringRules, STORAGE_KEY]);
+    localStorage.setItem(`${STORAGE_KEY}_scoringRules`, JSON.stringify(savedRules));
+  }, [savedRules, STORAGE_KEY]);
 
   // Team CRUD
   const addTeam = (team) => {
@@ -525,9 +520,9 @@ export const TournamentProvider = ({ sportId = 't6', children }) => {
   const assignMatchToCourt = (matchId, courtId, startTime) => {
     // Regra: o confronto só começa depois da escalação dos 2 jogos pelas duas equipes
     const target = matches.find((m) => m.id === matchId);
-    if (target && target.team1Id && target.team2Id && target.status !== 'encerrada' && !isMatchLineupComplete(target)) {
+    if (!isFutevolei && target && target.team1Id && target.team2Id && target.status !== 'encerrada' && !isMatchLineupComplete(target)) {
       window.alert(
-        `Escalação pendente: ${target.team1Label || 'Equipe 1'} x ${target.team2Label || 'Equipe 2'}.\n\n${isFutevolei ? 'As duas duplas precisam estar escaladas antes do jogo começar.' : 'As duas equipes precisam escalar o 1º e o 2º jogo antes do confronto começar.'}`
+        `Escalação pendente: ${target.team1Label || 'Equipe 1'} x ${target.team2Label || 'Equipe 2'}.\n\nAs duas equipes precisam escalar o 1º e o 2º jogo antes do confronto começar.`
       );
       setCoachLineupMatch(target);
       return false;
@@ -1806,7 +1801,6 @@ export const TournamentProvider = ({ sportId = 't6', children }) => {
         teamCounts: TEAM_COUNTS,
         setGroupFormat,
         getQualification,
-        savePairLineup,
         addTeam,
         updateTeam,
         deleteTeam,

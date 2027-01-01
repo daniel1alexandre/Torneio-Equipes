@@ -22,8 +22,7 @@ import { ScoreModal } from './components/tournament6/ScoreModal';
 import { CourtAssignModal } from './components/tournament6/CourtAssignModal';
 import { CoachLineupModal6 } from './components/tournament6/CoachLineupModal6';
 
-// Janelas do Futevôlei (as telas são as mesmas do torneio de 6 atletas)
-import { PairLineupModal } from './components/futevolei/PairLineupModal';
+// Placar do Futevôlei (as telas são as mesmas do torneio de 6 atletas)
 import { SetScoreModal } from './components/futevolei/SetScoreModal';
 
 // Views - Torneio 4 Atletas (Novas)
@@ -118,7 +117,6 @@ const TournamentAppContent = () => {
             {renderTournament6View(activeTabFv)}
             <SetScoreModal />
             <CourtAssignModal />
-            <PairLineupModal />
           </ActiveSportProvider>
         )}
 

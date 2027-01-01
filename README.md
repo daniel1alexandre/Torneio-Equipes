@@ -72,6 +72,7 @@ Enquanto não houver senha, o app funciona só no navegador, sem login.
 ### 🏐 Futevôlei
 - **6 ou 9 equipes** (botões no menu *Equipes*) e 7 categorias prontas: Iniciante Masculino, Feminino e Mista; Estreante Masculina, Feminina e Mista; Kids.
 - Cada equipe tem **2 duplas por categoria**. Cada dupla joga separada na tabela e as duas somam pontos para a equipe. Atletas a mais ficam como reservas.
+- **Duplas fixas:** não há escalação. Os jogos usam a dupla cadastrada em *Equipes*; para trocar um atleta, mude a dupla dele lá. Jogos encerrados guardam quem jogou.
 - Jogo em **set único de 18 pontos**, com 2 de vantagem.
 - **Formato do sorteio** (menu *Chaveamento*): grupos de 3 duplas com quartas de final, ou grupos de 6 duplas com semifinais. Duplas da mesma equipe não caem no mesmo grupo.
 - Usa as mesmas telas do torneio de 6 atletas; o que muda está em `src/data/sports.js` e `src/utils/futevolei.js`.

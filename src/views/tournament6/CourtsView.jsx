@@ -156,7 +156,7 @@ export const CourtsView = () => {
             <span>Mapa das Quadras & Controle Ao Vivo</span>
           </h2>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-            Arraste os próximos confrontos diretamente para as quadras disponíveis ou clique para escalar.
+            Arraste os próximos confrontos diretamente para as quadras disponíveis ou clique para escolher.
           </span>
         </div>
 
@@ -500,7 +500,7 @@ export const CourtsView = () => {
                         {isDragOver ? 'Solte o jogo aqui!' : 'Quadra Disponível'}
                       </span>
                       <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                        {isDragOver ? 'Confronto será iniciado' : 'Arraste um jogo ou clique para escalar'}
+                        {isDragOver ? 'Confronto será iniciado' : 'Arraste um jogo ou clique para escolher'}
                       </span>
                     </div>
                   )}

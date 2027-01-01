@@ -29,7 +29,7 @@ const MODALITIES = [
     tag: 'Novo • 6 ou 9 equipes',
     title: 'Torneio Equipes • Futevôlei',
     text: '2 duplas por equipe em cada categoria: Iniciante, Estreante e Kids. Cada dupla joga separada e soma pontos para a equipe.',
-    items: ['7 categorias já cadastradas', 'Grupos e mata-mata por categoria', 'Set único de 18 pontos', 'Escalação das duplas pelo celular'],
+    items: ['7 categorias já cadastradas', 'Grupos e mata-mata por categoria', 'Set único de 18 pontos', 'Duplas fixas, sem escalação'],
     action: 'Acessar Futevôlei',
     icon: Volleyball,
     color: '#f97316',

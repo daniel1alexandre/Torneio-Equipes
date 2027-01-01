@@ -8,11 +8,11 @@ import { TeamLineupName } from '../../components/tournament6/TeamLineupName';
 import { getLineupPhase, isLineupOpen } from '../../utils/lineupRules6';
 import { compareMatchOrder, formatMatchDate } from '../../utils/scheduler6';
 
-const PHASE_LABEL = { g12: '1º e 2º jogo', g3: '3º jogo (desempate)', g1: 'Dupla do jogo' };
+const PHASE_LABEL = { g12: '1º e 2º jogo', g3: '3º jogo (desempate)' };
 
 /** Códigos de acesso das equipes. */
 const TeamCodes = () => {
-  const { teams, sync, sport } = useTournament();
+  const { teams, sync } = useTournament();
   const { connected } = useOnline();
   const [codes, setCodes] = useState({});
   const [message, setMessage] = useState('');
@@ -32,7 +32,7 @@ const TeamCodes = () => {
   const create = async (team, code) => {
     if (team && codes[team.id] && !window.confirm(`Trocar o código de ${team.name}?\n\nO código atual deixa de funcionar e quem já entrou precisa entrar de novo.`)) return;
     try {
-      setCodes((await api('admin/codes', { method: 'POST', body: team ? { teamId: team.id, code } : { scope: sport.id } })).codes);
+      setCodes((await api('admin/codes', { method: 'POST', body: team ? { teamId: team.id, code } : {} })).codes);
       setEditing(null);
       setMessage(team ? `Código de ${team.name} salvo.` : '');
     } catch (err) {

@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { AlertCircle, CheckCircle2, Flame, UserCheck, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Flame, X } from 'lucide-react';
 import { useTournament } from '../../context/TournamentContext';
 import { TeamLogo } from '../TeamLogo';
 import { SET_POINTS, isValidSetScore } from '../../utils/futevolei';
-import { isMatchLineupComplete } from '../../utils/lineupRules6';
 import { isFinalPhase } from '../../utils/phases';
 
 /** Placar do futevôlei: set único de 18 pontos com 2 de vantagem. */
@@ -16,7 +15,7 @@ export const SetScoreModal = () => {
 };
 
 const SetScoreForm = ({ match }) => {
-  const { setScoreModalMatch, setCoachLineupMatch, updateMatchScore, finishMatch, entrants, categories } = useTournament();
+  const { setScoreModalMatch, updateMatchScore, finishMatch, entrants, categories } = useTournament();
   const [correction, setCorrection] = useState(null); // placar digitado para corrigir um jogo já encerrado
   const points = correction || [match.score?.gamesT1 || 0, match.score?.gamesT2 || 0];
   // Toques muito rápidos: soma sempre sobre o último valor, mesmo antes de a tela atualizar
@@ -26,7 +25,7 @@ const SetScoreForm = ({ match }) => {
   });
   const sides = [1, 2].map((side) => entrants.find((e) => e.id === match[`team${side}Id`]));
   const finished = match.status === 'encerrada';
-  const blocked = !finished && !isMatchLineupComplete(match);
+  const blocked = !sides[0] || !sides[1];
   const close = () => setScoreModalMatch(null);
 
   // Cada ponto já é salvo: os outros aparelhos acompanham o jogo ao vivo
@@ -95,19 +94,8 @@ const SetScoreForm = ({ match }) => {
           {blocked ? (
             <div role="alert" className="set-warning">
               <AlertCircle size={24} />
-              <strong>Escalação pendente</strong>
-              <p>As duas duplas precisam estar escaladas antes do jogo começar.</p>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  close();
-                  setCoachLineupMatch(match);
-                }}
-              >
-                <UserCheck size={16} />
-                <span>Fazer escalação</span>
-              </button>
+              <strong>Duplas a definir</strong>
+              <p>As duplas deste jogo saem do resultado dos jogos anteriores.</p>
             </div>
           ) : (
             <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
