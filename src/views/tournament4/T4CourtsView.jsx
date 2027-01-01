@@ -103,7 +103,7 @@ export const T4CourtsView = () => {
                 <div style={{ background: 'rgba(0, 0, 0, 0.3)', padding: '1.25rem', borderRadius: '14px', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between' }}>
                     <span>{currentTie.round} • {currentTie.group}</span>
-                    <span>Início: {currentTie.startTime}</span>
+                    <span>Início: {currentTie.startTime || 'A definir'}</span>
                   </div>
 
                   {/* Team vs Team with score */}

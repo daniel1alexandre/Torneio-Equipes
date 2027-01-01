@@ -265,7 +265,7 @@ const T4LineupModalContent = ({ tie }) => {
               <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', background: 'rgba(0, 168, 150, 0.15)', color: 'var(--primary)', padding: '3px 8px', borderRadius: '6px' }}>
                 {tie.round} • {tie.group}
               </span>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Horário: {tie.startTime}</span>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Horário: {tie.startTime || 'A definir'}</span>
             </div>
             <h2 style={{ fontSize: '1.4rem', margin: '4px 0 0 0', color: 'var(--text-primary)' }}>
               Definição de Escalação Prévia

@@ -56,7 +56,7 @@ Enquanto não houver senha, o app funciona só no navegador, sem login.
 ## 🎯 Principais Funcionalidades
 
 ### 🎾 Torneio 6 Atletas
-- **Programação** com as categorias, dias, horários e quadras em que cada uma joga (aba *Configuração de Programação*; sem quadra marcada, usa qualquer uma), gerada sem choque de quadra ou de atleta. Em *Jogos em Mini Cards*, todos os jogos aparecem por horário e quadra: arraste (ou toque no jogo e no destino) para mover ou trocar. Conflitos ficam em vermelho e a última mudança pode ser desfeita.
+- **Programação** com as categorias, dias, horários e quadras em que cada uma joga (aba *Configuração de Programação*; sem quadra marcada, usa qualquer uma), gerada sem choque de quadra ou de atleta. Em *Jogos em Mini Cards*, todos os jogos aparecem por horário e quadra: arraste (ou toque no jogo e no destino) para mover ou trocar. Conflitos ficam em vermelho e a última mudança pode ser desfeita. O torneio de 4 atletas usa o mesmo quadro, com um card por confronto.
 - **Impressão da ordem dos jogos**: logo DB Eventos, nome do torneio, categoria e jogos em ordem, com espaço para escrever os resultados. Todos os relatórios usam o modelo `src/components/PrintReport.jsx`.
 - **Mapa das Quadras** com placar ao vivo.
 - **Chaveamento** (fase de grupos + mata-mata).

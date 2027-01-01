@@ -279,7 +279,7 @@ export const T4ConfrontosView = () => {
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                     <Clock size={13} />
-                    {tie.startTime}
+                    {tie.startTime || 'A definir'}
                   </div>
                   {court ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', color: 'var(--accent-cyan)' }}>

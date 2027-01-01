@@ -345,18 +345,14 @@ export const Tournament4Provider = ({ children }) => {
     }
   };
 
-  // Mover confronto para outra quadra e horário (usado na Programação)
-  const moveTie = (tieId, courtId, startTime) => {
+  // Muda quadra e horário de um ou mais confrontos: { [id]: { courtId, startTime } }
+  const placeTies = (changes) => {
     setTies((prev) =>
-      prev.map((t) =>
-        t.id === tieId
-          ? {
-              ...t,
-              courtId: courtId || t.courtId,
-              startTime: startTime || t.startTime
-            }
-          : t
-      )
+      prev.map((t) => {
+        const target = changes[t.id];
+        if (!target || t.status === 'em_andamento' || t.status === 'finalizado') return t;
+        return { ...t, courtId: target.courtId || null, startTime: target.startTime || null };
+      })
     );
   };
 
@@ -367,30 +363,6 @@ export const Tournament4Provider = ({ children }) => {
     );
     setTies((prev) =>
       prev.map((t) => (t.courtId === courtId ? { ...t, courtId: null } : t))
-    );
-  };
-
-  // Desalocar confronto específico da quadra
-  const unassignTie = (tieId) => {
-    setTies((prev) =>
-      prev.map((t) => (t.id === tieId ? { ...t, courtId: null } : t))
-    );
-  };
-
-  // Ajustar horário rápido do confronto (-15m / +15m)
-  const adjustTieTime = (tieId, minutesDelta) => {
-    setTies((prev) =>
-      prev.map((t) => {
-        if (t.id !== tieId) return t;
-        const current = t.startTime || '09:00';
-        const [h, m] = current.split(':').map(Number);
-        let totalMins = (h || 0) * 60 + (m || 0) + minutesDelta;
-        if (totalMins < 0) totalMins = 0;
-        if (totalMins >= 24 * 60) totalMins = 23 * 60 + 59;
-        const newH = String(Math.floor(totalMins / 60)).padStart(2, '0');
-        const newM = String(totalMins % 60).padStart(2, '0');
-        return { ...t, startTime: `${newH}:${newM}` };
-      })
     );
   };
 
@@ -778,10 +750,8 @@ export const Tournament4Provider = ({ children }) => {
         saveTieLineup,
         updateDisputeScore,
         assignCourtToTie,
-        moveTie,
+        placeTies,
         unassignCourt,
-        unassignTie,
-        adjustTieTime,
         generateSingleEliminationBracket,
         resetToDefaultT4
       }}

@@ -2,15 +2,9 @@ import React from 'react';
 import { CheckCircle2, Clock } from 'lucide-react';
 import { isTeamLineupComplete } from '../../utils/lineupRules6';
 
-/**
- * Nome da equipe no card do jogo, colorido pela escalação:
- * verde com ✓ = equipe já escalada; amarelo com relógio = escalação pendente.
- * Futevôlei (duplas fixas), jogos encerrados ou sem as duas equipes definidas mostram só o nome.
- */
-export const TeamLineupName = ({ match, side, name }) => {
-  const label = name || match[`team${side}Label`];
-  if (match.single || match.status === 'encerrada' || !match.team1Id || !match.team2Id) return <>{label}</>;
-  const done = isTeamLineupComplete(match, side);
+/** Nome colorido pela escalação: verde com ✓ = escalada; amarelo com relógio = pendente. */
+export const LineupName = ({ label, done, hidden }) => {
+  if (hidden) return <>{label}</>;
   return (
     <span
       title={done ? 'Equipe escalada' : 'Escalação pendente'}
@@ -25,4 +19,14 @@ export const TeamLineupName = ({ match, side, name }) => {
       {done ? <CheckCircle2 size={12} aria-label="escalada" /> : <Clock size={11} aria-label="escalação pendente" />}
     </span>
   );
+};
+
+/**
+ * Nome da equipe no card do jogo, colorido pela escalação:
+ * verde com ✓ = equipe já escalada; amarelo com relógio = escalação pendente.
+ * Futevôlei (duplas fixas), jogos encerrados ou sem as duas equipes definidas mostram só o nome.
+ */
+export const TeamLineupName = ({ match, side, name }) => {
+  const hidden = match.single || match.status === 'encerrada' || !match.team1Id || !match.team2Id;
+  return <LineupName label={name || match[`team${side}Label`]} done={!hidden && isTeamLineupComplete(match, side)} hidden={hidden} />;
 };
